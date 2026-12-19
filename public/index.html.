@@ -1,1 +1,206 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Trine Online</title>
+  <script src="https://telegram.org"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: #0f172a; color: #f8fafc; min-height: 100vh; padding: 14px; overflow-x: hidden; }
+    
+    /* Верхня панель */
+    .header { display: flex; justify-content: space-between; align-items: center; background: #1e293b; padding: 12px 16px; border-radius: 16px; border: 1px solid #334155; margin-bottom: 14px; }
+    .user-info { display: flex; align-items: center; gap: 10px; }
+    .avatar { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, #10b981, #059669); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 16px; }
+    .balance-box { background: #0f172a; padding: 6px 12px; border-radius: 12px; border: 1px solid #eab308; color: #facc15; font-weight: bold; font-size: 15px; display: flex; align-items: center; gap: 6px; }
+    .btn-add { background: #10b981; color: #fff; border: none; border-radius: 8px; width: 24px; height: 24px; font-weight: bold; cursor: pointer; }
+
+    /* VIP прогрес */
+    .vip-card { background: #1e293b; padding: 12px 16px; border-radius: 16px; border: 1px solid #334155; margin-bottom: 14px; }
+    .vip-top { display: flex; justify-content: space-between; font-size: 13px; color: #94a3b8; margin-bottom: 8px; }
+    .vip-badge { color: #f59e0b; font-weight: bold; }
+    .progress-bar { width: 100%; height: 8px; background: #0f172a; border-radius: 99px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 25%; background: linear-gradient(90deg, #f59e0b, #fbbf24); transition: width 0.4s; }
+
+    /* Стрічка виграшів */
+    .ticker { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 10px; scrollbar-width: none; }
+    .win-pill { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); color: #34d399; padding: 5px 10px; border-radius: 99px; font-size: 12px; white-space: nowrap; }
+
+    /* Кнопка колеса */
+    .wheel-btn { width: 100%; background: linear-gradient(135deg, #6366f1, #8b5cf6); border: none; color: white; padding: 14px; border-radius: 16px; font-weight: bold; font-size: 15px; margin-bottom: 16px; cursor: pointer; box-shadow: 0 4px 15px rgba(99, 102, 241, 0.35); }
+    .wheel-btn:active { transform: scale(0.98); }
+
+    /* Кімнати */
+    .section-title { font-size: 16px; font-weight: bold; margin-bottom: 10px; color: #e2e8f0; }
+    .rooms { display: flex; flex-direction: column; gap: 10px; }
+    .room-card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; }
+    .room-name { font-weight: bold; font-size: 16px; margin-bottom: 4px; }
+    .room-meta { font-size: 12px; color: #94a3b8; }
+    .play-btn { background: #10b981; color: white; border: none; padding: 10px 18px; border-radius: 12px; font-weight: bold; cursor: pointer; }
+
+    /* Екран столу (прихований за замовчуванням) */
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .table-felt { background: radial-gradient(circle, #15803d 0%, #14532d 100%); border: 6px solid #78350f; border-radius: 40px; padding: 20px 14px; text-align: center; margin: 12px 0; box-shadow: inset 0 0 25px rgba(0,0,0,0.6); }
+    .pot-box { background: rgba(0,0,0,0.4); display: inline-block; padding: 6px 16px; border-radius: 99px; color: #facc15; font-weight: bold; margin: 12px 0; }
+    .cards-row { display: flex; justify-content: center; gap: 8px; margin: 10px 0; }
+    .card { width: 54px; height: 78px; background: #fff; color: #0f172a; border-radius: 8px; display: flex; flex-direction: column; justify-content: center; align-items: center; font-weight: bold; font-size: 18px; box-shadow: 0 4px 8px rgba(0,0,0,0.4); }
+    .card.red { color: #dc2626; }
+    .card.back { background: repeating-linear-gradient(45deg, #1d4ed8, #1d4ed8 6px, #1e40af 6px, #1e40af 12px); border: 2px solid #fff; color: transparent; }
+
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .act-btn { padding: 14px; border: none; border-radius: 12px; font-weight: bold; font-size: 15px; color: white; cursor: pointer; }
+    .btn-fold { background: #ef4444; }
+    .btn-call { background: #10b981; }
+    .btn-raise { background: #f59e0b; }
+    .btn-back { background: #334155; color: #e2e8f0; border: none; padding: 8px 14px; border-radius: 10px; font-size: 13px; margin-bottom: 8px; }
+    .status-msg { background: #1e293b; padding: 10px; border-radius: 12px; text-align: center; font-size: 14px; color: #38bdf8; min-height: 40px; }
+  </style>
+</head>
+<body>
+
+  <!-- Верхня панель -->
+  <div class="header">
+    <div class="user-info">
+      <div class="avatar" id="avatarLetter">T</div>
+      <div>
+        <div id="userName" style="font-weight:bold; font-size:14px;">Гравець</div>
+        <div style="font-size:11px; color:#94a3b8;">Онлайн: 14</div>
+      </div>
+    </div>
+    <div class="balance-box">
+      <span id="balanceVal">100</span> 🪙
+      <button class="btn-add" onclick="addFreeChips()">+</button>
+    </div>
+  </div>
+
+  <!-- ЕКРАН 1: ЛОБІ -->
+  <div id="lobbyScreen" class="screen active">
+    <div class="ticker">
+      <div class="win-pill">🔥 Руслан +80 🪙</div>
+      <div class="win-pill">⚡ Макс +120 🪙</div>
+      <div class="win-pill">🍀 Андрій +50 🪙</div>
+    </div>
+
+    <div class="vip-card">
+      <div class="vip-top">
+        <span>Прогрес VIP</span>
+        <span class="vip-badge" id="vipRank">Bronze (25%)</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="vipFill"></div></div>
+    </div>
+
+    <button class="wheel-btn" onclick="spinWheel()">🎡 Крутити колесо бонусів (+10..100 🪙)</button>
+
+    <div class="section-title">Публічні кімнати (Trinka)</div>
+    <div class="rooms">
+      <div class="room-card">
+        <div>
+          <div class="room-name">🟢 Пітьорік</div>
+          <div class="room-meta">Ставка: 5 🪙 • Гравців: 2/4</div>
+        </div>
+        <button class="play-btn" onclick="startGame(5)">Грати</button>
+      </div>
+      <div class="room-card">
+        <div>
+          <div class="room-name">🟡 Чірік</div>
+          <div class="room-meta">Ставка: 10 🪙 • Гравців: 3/4</div>
+        </div>
+        <button class="play-btn" onclick="startGame(10)">Грати</button>
+      </div>
+      <div class="room-card">
+        <div>
+          <div class="room-name">🔴 Двадцятка VIP</div>
+          <div class="room-meta">Ставка: 20 🪙 • Гравців: 1/4</div>
+        </div>
+        <button class="play-btn" onclick="startGame(20)">Грати</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ЕКРАН 2: ІГРОВИЙ СТІЛ -->
+  <div id="tableScreen" class="screen">
+    <button class="btn-back" onclick="backToLobby()">← Назад у лобі</button>
+    <div class="status-msg" id="gameStatus">Роздача карт...</div>
+
+    <div class="table-felt">
+      <div style="font-size:13px; color:#bbf7d0;">Суперник (Бот)</div>
+      <div class="cards-row" id="botCards">
+        <div class="card back">?</div>
+        <div class="card back">?</div>
+        <div class="card back">?</div>
+      </div>
+
+      <div class="pot-box">Банк: <span id="potVal">0</span> 🪙</div>
+
+      <div class="cards-row" id="playerCards"></div>
+      <div style="font-size:13px; color:#fef08a; margin-top:6px;">Ваші очки: <b id="playerScore">0</b></div>
+    </div>
+
+    <div class="actions" id="actionButtons">
+      <button class="act-btn btn-fold" onclick="playerFold()">ПАС (FOLD)</button>
+      <button class="act-btn btn-call" onclick="playerShow()">ВІДКРИТИ</button>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.expand();
+      const user = tg.initDataUnsafe?.user;
+      if (user?.first_name) {
+        document.getElementById('userName').innerText = user.first_name;
+        document.getElementById('avatarLetter').innerText = user.first_name[0].toUpperCase();
+      }
+    }
+
+    let balance = parseInt(localStorage.getItem('trine_bal')) || 100;
+    let turnover = parseInt(localStorage.getItem('trine_turn')) || 25;
+    let currentBet = 5;
+    let pot = 0;
+    let pHand = [];
+    let bHand = [];
+
+    function updateUI() {
+      document.getElementById('balanceVal').innerText = balance;
+      localStorage.setItem('trine_bal', balance);
+      localStorage.setItem('trine_turn', turnover);
+      let pct = Math.min(100, turnover);
+      document.getElementById('vipFill').style.width = pct + '%';
+      document.getElementById('vipRank').innerText = (pct >= 100 ? 'Silver' : 'Bronze') + ` (${pct}%)`;
+    }
+    updateUI();
+
+    function addFreeChips() {
+      if (balance >= 50) {
+        alert('Безкоштовне поповнення доступне, коли баланс менше 50 фішок!');
+        return;
+      }
+      balance += 100;
+      updateUI();
+      alert('Нараховано +100 безкоштовних фішок!');
+    }
+
+    function spinWheel() {
+      const prizes =;
+      const win = prizes[Math.floor(Math.random() * prizes.length)];
+      balance += win;
+      updateUI();
+      alert(`🎉 Вітаємо! Ви виграли +${win} фішок у колесі бонусів!`);
+    }
+
+    const suits = ['♠', '♣', '♥', '♦'];
+    const ranks = [
+      { name: '6', val: 6 }, { name: '7', val: 7 }, { name: '8', val: 8 },
+      { name: '9', val: 9 }, { name: '10', val: 10 }, { name: 'В', val: 10 },
+      { name: 'Д', val: 10 }, { name: 'К', val: 10 }, { name: 'Т', val: 11 }
+    ];
+
+    function createDeck() {
+      let deck = [];
+      for (let s of suits) {
+        for (let r of ranks) deck.push({ suit: s, name: r.name, val: r.val });
+      }
 
