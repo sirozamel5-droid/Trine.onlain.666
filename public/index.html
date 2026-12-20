@@ -193,3 +193,92 @@
           var c = hand.at(j);
           if (c.suit === s) sum += c.val;
           else if (c.name === '6' && c.suit === '♣') sum += 11;
+document.getElementById('table-balance').innerText = balance;
+}
+function addCoins(amount) {
+balance += amount;
+updateBalanceUI();
+}
+function spinBonus() {
+const win = (Math.floor(Math.random() * 10) + 1) * 10;
+balance += win;
+updateBalanceUI();
+alert(Вітаємо! Ви виграли +${win} 🪙 у колесі бонусів!);
+}
+const suits = ['♠', '♣', '♥', '♦'];
+const ranks = [
+{ name: '6', val: 6 }, { name: '7', val: 7 }, { name: '8', val: 8 },
+{ name: '9', val: 9 }, { name: '10', val: 10 }, { name: 'J', val: 10 },
+{ name: 'Q', val: 10 }, { name: 'K', val: 10 }, { name: 'A', val: 11 }
+];
+function createDeck() {
+let deck = [];
+for (let s of suits) {
+for (let r of ranks) {
+deck.push({ suit: s, name: r.name, val: r.val });
+}
+}
+return deck.sort(() => Math.random() - 0.5);
+}
+function calcScore(hand) {
+if (hand[0].name === hand[1].name && hand[1].name === hand[2].name) {
+if (hand[0].name === '6') return 36;
+return hand[0].val * 3;
+}
+let bySuit = { '♠': 0, '♣': 0, '♥': 0, '♦': 0 };
+for (let c of hand) {
+bySuit[c.suit] += c.val;
+}
+return Math.max(...Object.values(bySuit));
+}
+function renderCard(card) {
+const isRed = card.suit === '♥' || card.suit === '♦';
+return <div class="playing-card ${isRed ? 'red' : ''}">${card.name}${card.suit}</div>;
+}
+function startGame(roomName, bet) {
+if (balance < bet) {
+alert('Недостатньо монет для входу в цю кімнату!');
+return;
+}
+currentBet = bet;
+balance -= bet;
+pot = bet * 2;
+updateBalanceUI();
+document.getElementById('lobby-screen').style.display = 'none';
+document.getElementById('game-screen').style.display = 'flex';
+document.getElementById('room-header').innerText = ${roomName} (${bet} 🪙);
+document.getElementById('pot-amount').innerText = pot;
+const deck = createDeck();
+playerHand = [deck[0], deck[1], deck[2]];
+botHand = [deck[3], deck[4], deck[5]];
+document.getElementById('bot-cards').innerHTML =  <div class="playing-card back">?</div> <div class="playing-card back">?</div> <div class="playing-card back">?</div>;
+document.getElementById('player-cards').innerHTML = playerHand.map(renderCard).join('');
+document.getElementById('player-score').innerText = calcScore(playerHand);
+}
+function reveal() {
+const pScore = calcScore(playerHand);
+const bScore = calcScore(botHand);
+document.getElementById('bot-cards').innerHTML = botHand.map(renderCard).join('');
+setTimeout(() => {
+if (pScore > bScore) {
+balance += pot;
+updateBalanceUI();
+alert(Ви перемогли! (${pScore} проти ${bScore}). Виграш: +${pot} 🪙);
+} else if (pScore < bScore) {
+alert(Ви програли! (${pScore} проти ${bScore}).);
+} else {
+balance += currentBet;
+updateBalanceUI();
+alert(Свара / Нічия! (${pScore} = ${bScore}). Ставку повернено.);
+}
+leaveGame();
+}, 600);
+}
+function fold() {
+alert('Ви скинули карти.');
+leaveGame();
+}
+function leaveGame() {
+document.getElementById('game-screen').style.display = 'none';
+document.getElementById('lobby-screen').style.display = 'block';
+}
