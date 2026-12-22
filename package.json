@@ -1,5 +1,4 @@
-{
-  "name": "trinka-online",
+name": "trinka-online",
   "version": "1.0.0",
   "main": "server.js",
   "scripts": {
