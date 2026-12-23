@@ -290,4 +290,19 @@ io.on('connection', (socket) => {
     const data = socket.data || {};
     const roomId = data.roomId;
     const category = data.category;
+    if (!roomId || !liveTables[roomId]) return;
+    const table = liveTables[roomId];
+    table.players = table.players.filter(p => p.id !== socket.id);
+    const roomMeta = rooms[category] && rooms[category].find(r => r.id === roomId);
+    if (roomMeta) roomMeta.players = table.players.length;
+    io.emit('updateRooms', rooms);
+    broadcastTable(roomId);
+  }
+
+  socket.on('leaveRoom', handleDisconnect);
+  socket.on('disconnect', handleDisconnect);
+});
+
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => console.log(`TrineOnline running on port ${PORT}`));
 
