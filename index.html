@@ -358,4 +358,179 @@
       </div>
       <div class="center-box" id="centerSvaraBox" style="display:none;">
         <div class="center-label" style="font-size:14px;">СВАРА</div>
+        <div style="font-size:12px; color:#e2e8f0; margin-top:4px;">Вхід у свару: <b id="svaraEntryVal">0</b> ₴</div>
+        <button class="svara-btn" onclick="acceptSvara()">⚡ ГОТОВИЙ</button>
+      </div>
+
+      <div class="winner-stack" id="centerWinnerBox">
+        <div class="winner-box">
+          <div class="center-label">ПЕРЕМОЖЕЦЬ</div>
+          <div style="font-size:24px; font-weight:900; margin:2px 0;"><span id="winAmountText">0</span> ₴</div>
+          <div style="width:42px; height:42px; border-radius:50%; border:2px solid var(--gold); margin:4px auto; display:flex; align-items:center; justify-content:center; font-size:20px; background:#1e293b;" id="winAvatar">😎</div>
+          <div class="seat-name" style="margin:0 auto;" id="winName">Гравець</div>
+        </div>
+        <div class="winner-box">
+          <div class="center-label">КАРТИ ПЕРЕМОЖЦЯ</div>
+          <div style="font-size:22px; font-weight:900;" id="winPoints">21</div>
+          <div class="winner-cards-row" id="winnerCardsFan"></div>
+          <div class="win-prize-pill">+<span id="winPrizeBadge">0</span> ₴</div>
+        </div>
+      </div>
+
+      <div class="my-hand-area" id="myHandArea">
+        <div class="cards-fan" id="myCardsFan"></div>
+        <div class="points-badge" id="myPointsBadge">0</div>
+      </div>
+    </div>
+
+    <div class="action-bar" id="bettingActions">
+      <button class="act-btn" onclick="sendAction('fold')"><span class="act-icon" style="color:#94a3b8;">✕</span><span class="act-title">Пас</span><span class="act-sub">&nbsp;</span></button>
+      <button class="act-btn" onclick="sendAction('look')"><span class="act-icon" style="color:#38bdf8;">👁️</span><span class="act-title">Дивлюсь</span><span class="act-sub" id="btnLookVal">+0 ₴</span></button>
+      <button class="act-btn rekom" onclick="sendAction('raise')"><span class="rekom-tag">РЕКОМ.</span><span class="act-icon" style="color:#facc15;">⚡</span><span class="act-title">Підвищую</span><span class="act-sub" id="btnRaiseVal">+0 ₴</span></button>
+      <button class="act-btn" onclick="sendAction('allin')"><span class="act-icon" style="color:#38bdf8;">🚀</span><span class="act-title">Ва-банк</span><span class="act-sub" id="btnAllinVal">+154 ₴</span></button>
+      <button class="act-btn call-btn" onclick="sendAction('call')"><span class="act-icon" style="color:#4ade80;">✓</span><span class="act-title">Підтримую</span><span class="act-sub" id="btnCallVal">+0 ₴</span></button>
+    </div>
+
+    <div id="nextRoundBar" style="display:none; z-index:20;">
+      <button class="svara-btn" style="margin-top:0;" onclick="requestNextRound()">НАСТУПНА РОЗДАЧА</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="chatModal">
+    <div class="modal">
+      <div class="modal-head"><h3>Чат гравців</h3><button class="close-btn" onclick="closeModals()">✕</button></div>
+      <div class="chat-messages" id="chatBox"></div>
+      <div style="display:flex; gap:8px;">
+        <input class="input-field" id="chatInput" placeholder="Повідомлення..." />
+        <button style="padding:0 16px; border-radius:12px; border:none; background:var(--blue); color:#fff; font-weight:800;" onclick="sendChat()">➤</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp;
+    let userName = 'Гравець';
+    if (tg) {
+      tg.expand();
+      const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
+      if (u) userName = `${u.first_name} ${u.last_name || ''}`.trim();
+    }
+
+    const socket = io();
+    let allRooms = { trinka: [], blind: [], blackjack: [] };
+    let currentCat = 'trinka';
+    let currentPage = 1;
+    let balance = 154;
+    let activeTable = null;
+
+    function syncBalance() {
+      document.getElementById('balanceVal').textContent = balance;
+      document.getElementById('tableBalance').textContent = balance;
+      document.getElementById('btnAllinVal').textContent = `+${balance} ₴`;
+    }
+    syncBalance();
+
+    function addTestBalance() { balance += 100; syncBalance(); }
+
+    socket.on('initData', (data) => {
+      allRooms = data.rooms;
+      document.getElementById('onlineCount').textContent = `${data.online} онлайн`;
+      renderRooms();
+      data.chatHistory.forEach(appendChat);
+    });
+
+    socket.on('updateRooms', (rooms) => { allRooms = rooms; renderRooms(); });
+    socket.on('newChatMessage', appendChat);
+
+    function switchCategory(cat, el) {
+      currentCat = cat; currentPage = 1;
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      el.classList.add('active');
+      renderRooms();
+    }
+    function changePage(p) { currentPage = p; renderRooms(); }
+
+    function renderRooms() {
+      const list = allRooms[currentCat] || [];
+      const perPage = 6;
+      const totalPages = Math.ceil(list.length / perPage);
+      document.getElementById('pagination').style.display = totalPages > 1 ? 'flex' : 'none';
+      document.getElementById('p1').classList.toggle('active', currentPage === 1);
+      document.getElementById('p2').classList.toggle('active', currentPage === 2);
+      const slice = list.slice((currentPage - 1) * perPage, currentPage * perPage);
+      document.getElementById('roomsGrid').innerHTML = slice.map(r => `
+        <div class="room-card">
+          <div class="room-title">${r.name} ${r.suit}</div>
+          <div class="room-players">👥 ${r.players}/${r.maxPlayers}</div>
+          <div class="room-limits">
+            <div><span class="limit-label">min:</span><span class="limit-val">🪙 ${r.min} ₴</span></div>
+            <div><span class="limit-label">max:</span><span class="limit-val">🪙 ${r.max} ₴</span></div>
+          </div>
+          <button class="btn-enter" onclick="enterRoom('${r.id}', ${r.min})">УВІЙТИ</button>
+        </div>
+      `).join('');
+    }
+
+    function enterRoom(roomId, minBet) {
+      if (balance < minBet) return alert(`Мінімальний вхід: ${minBet} ₴. Натисніть «Поповнити».`);
+      balance -= minBet; syncBalance();
+      socket.emit('joinRoom', { category: currentCat, roomId, userName });
+      document.getElementById('lobbyScreen').style.display = 'none';
+      document.getElementById('gameScreen').classList.add('active');
+    }
+
+    function exitTable() {
+      if (activeTable) { socket.emit('leaveRoom', { category: currentCat, roomId: activeTable.roomId }); activeTable = null; }
+      document.getElementById('gameScreen').classList.remove('active');
+      document.getElementById('lobbyScreen').style.display = 'block';
+    }
+
+    socket.on('tableState', (state) => { activeTable = state; renderTable(state); });
+
+    function renderCardHTML(c) {
+      const isRed = c.suit === '♥' || c.suit === '♦';
+      return `<div class="playing-card ${isRed ? 'red' : ''}"><div>${c.rank}<br><span style="font-size:11px;">${c.suit}</span></div><div class="card-center-suit">${c.suit}</div></div>`;
+    }
+
+    function renderTable(state) {
+      document.getElementById('potAmount').textContent = state.pot;
+      document.getElementById('btnLookVal').textContent = `+${state.currentBet} ₴`;
+      document.getElementById('btnCallVal').textContent = `+${state.currentBet} ₴`;
+      document.getElementById('btnRaiseVal').textContent = `+${state.currentBet * 2} ₴`;
+
+      document.getElementById('seatsContainer').innerHTML = state.players.map(p => {
+        const shortName = p.isMe ? `<span class="you-tag">Ви</span>${p.name.slice(0, 9)}` : p.name;
+        const topBadge = p.badge ? `<div class="seat-badge-top ${p.badge.includes('CALL') ? 'call' : ''}">${p.badge}</div>` : '';
+        const oppFan = (!p.isMe && p.status !== 'fold') ? `<div class="opp-cards-fan"><div class="card-back-mini"></div><div class="card-back-mini"></div><div class="card-back-mini"></div></div>` : '';
+        let subBadge = `<div class="seat-sub bet">🪙 ${p.bet} ₴</div>`;
+        if (state.phase === 'svara' || state.phase === 'winner') {
+          subBadge = p.status === 'ready' ? `<div class="seat-sub ready">✓ Готовий</div>` : `<div class="seat-sub not-ready">• Не готовий</div>`;
+        }
+        return `<div class="seat ${p.seat} ${p.status === 'turn' ? 'active-turn' : ''}">${topBadge}<div class="seat-avatar-wrap">${oppFan}<div class="seat-avatar">${p.avatar}</div></div><div class="seat-name">${shortName}</div>${subBadge}</div>`;
+      }).join('');
+
+      const me = state.players.find(p => p.isMe);
+      if (me && me.cards.length) {
+        document.getElementById('myCardsFan').innerHTML = me.cards.map(renderCardHTML).join('');
+        document.getElementById('myPointsBadge').textContent = me.points;
+      }
+
+      const potBox = document.getElementById('centerPotBox');
+      const svaraBox = document.getElementById('centerSvaraBox');
+      const winnerBox = document.getElementById('centerWinnerBox');
+      const svaraTimer = document.getElementById('svaraTimerPill');
+      const betActions = document.getElementById('bettingActions');
+      const nextBar = document.getElementById('nextRoundBar');
+      const myHandArea = document.getElementById('myHandArea');
+
+      potBox.style.display = 'none'; svaraBox.style.display = 'none'; winnerBox.style.display = 'none';
+      svaraTimer.style.display = 'none'; betActions.style.display = 'none'; nextBar.style.display = 'none';
+      myHandArea.style.display = 'flex';
+
+      if (state.phase === 'betting') { potBox.style.display = 'block'; betActions.style.display = 'grid'; }
+      else if (state.phase === 'svara') { svaraBox.style.display = 'block'; svaraTimer.style.display = 'flex'; document.getElementById('svaraEntryVal').textContent = state.svaraEntry; }
+      else if (state.phase === 'winner' && state.winner) {
+        winnerBox.style.display = 'flex'; myHandArea.style.display = 'none'; nextBar.style.display = 'block';
+        document.getElementById('winAmountText').textContent = state.winner.amount;
+        document.getElementById('winAvatar').textContent = state.winner.avatar;
 
