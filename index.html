@@ -594,6 +594,106 @@
       socket.emit('chatMessage', { user: userName, text: input.value });
       input.value = '';
     }
+     // 1. Визначаємо постійний ID гравця та зберігаємо баланс (на старті 100 монет)
+    let userId = localStorage.getItem('trine_uid');
+    if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) {
+      userId = String(tg.initDataUnsafe.user.id);
+    } else if (!userId) {
+      userId = 'guest_' + Math.random().toString(36).slice(2, 10);
+      localStorage.setItem('trine_uid', userId);
+    }
+
+    const savedBal = localStorage.getItem('trine_bal_' + userId);
+    balance = savedBal !== null ? parseInt(savedBal, 10) : 100;
+
+    syncBalance = function() {
+      document.getElementById('balanceVal').textContent = balance;
+      document.getElementById('tableBalance').textContent = balance;
+      document.getElementById('btnAllinVal').textContent = `+${balance} ₴`;
+      localStorage.setItem('trine_bal_' + userId, balance);
+      socket.emit('setBalance', { userId, amount: balance });
+    };
+    syncBalance();
+
+    socket.emit('getBalance', { userId });
+    socket.on('balanceUpdated', (serverBal) => {
+      if (savedBal === null) {
+        balance = serverBal;
+        syncBalance();
+      }
+    });
+
+    // 2. Вхід за стіл, кнопка "ГОТОВИЙ" при 2+ гравцях та правила СВАРИ
+    enterRoom = function(roomId, minBet) {
+      if (balance < minBet) return alert(`Мінімальний вхід у кімнату: ${minBet} ₴.`);
+      socket.emit('joinRoom', { category: currentCat, roomId, userName });
+      document.getElementById('lobbyScreen').style.display = 'none';
+      document.getElementById('gameScreen').classList.add('active');
+    };
+
+    function confirmTableReady() {
+      if (!activeTable || activeTable.myReady) return;
+      if (balance < activeTable.minBet) return alert(`Недостатньо коштів! Потрібно ${activeTable.minBet} ₴.`);
+      balance -= activeTable.minBet;
+      syncBalance();
+      socket.emit('confirmReady');
+    }
+
+    acceptSvara = function() {
+      if (!activeTable || activeTable.myReady) return;
+      const cost = activeTable.mySvaraCost || 0;
+      if (cost > 0) {
+        if (balance < cost) return alert(`Недостатньо коштів для входу у свару (${cost} ₴)!`);
+        balance -= cost;
+        syncBalance();
+      }
+      socket.emit('joinSvara');
+    };
+
+    requestNextRound = function() {
+      if (!activeTable) return;
+      socket.emit('nextRound');
+    };
+
+    const origRenderTable = renderTable;
+    renderTable = function(state) {
+      origRenderTable(state);
+      const potBox = document.getElementById('centerPotBox');
+      const svaraBox = document.getElementById('centerSvaraBox');
+      const myHandArea = document.getElementById('myHandArea');
+      const betActions = document.getElementById('bettingActions');
+      const svaraTitle = svaraBox.querySelector('.center-label');
+      const svaraText = svaraBox.querySelector('div:nth-child(2)');
+      const svaraBtn = svaraBox.querySelector('.svara-btn');
+
+      if (state.phase === 'waiting') {
+        potBox.style.display = 'block';
+        betActions.style.display = 'none';
+        myHandArea.style.display = 'none';
+        document.getElementById('potAmount').textContent = 'Очікування';
+        potBox.querySelector('.center-comm').textContent = 'Потрібно мінімум 2 гравці';
+      } else if (state.phase === 'ready_check') {
+        potBox.style.display = 'none';
+        betActions.style.display = 'none';
+        myHandArea.style.display = 'none';
+        svaraBox.style.display = 'block';
+        svaraTitle.textContent = 'СТАРТ ГРИ';
+        svaraText.innerHTML = `Ставка кімнати: <b>${state.minBet} ₴</b>`;
+        svaraBtn.textContent = state.myReady ? '✓ ОЧІКУЄМО ІНШИХ...' : `⚡ ГОТОВИЙ (${state.minBet} ₴)`;
+        svaraBtn.onclick = confirmTableReady;
+      } else if (state.phase === 'svara') {
+        svaraTitle.textContent = 'СВАРА';
+        if (state.isSvaraParticipant) {
+          svaraText.innerHTML = `Ви учасник свари: <b style="color:#4ade80;">Безкоштовно (0 ₴)</b>`;
+          svaraBtn.textContent = state.myReady ? '✓ ОЧІКУЄМО СУПЕРНИКА...' : '⚡ ГОТОВИЙ (0 ₴)';
+        } else {
+          svaraText.innerHTML = `Вхід у свару (½ банку): <b>${state.svaraHalfPot} ₴</b>`;
+          svaraBtn.textContent = state.myReady ? '✓ ВИ У СВАРІ' : `⚡ УВІЙТИ ЗА ${state.svaraHalfPot} ₴`;
+        }
+        svaraBtn.onclick = acceptSvara;
+      }
+    };
+
   </script>
 </body>
 </html>
