@@ -547,4 +547,96 @@
         const oppFan = (!p.isMe && p.status !== 'fold') ? `<div class="opp-cards-fan"><div class="card-back-mini"></div><div class="card-back-mini"></div><div class="card-back-mini"></div></div>` : '';
         let subBadge = `<div class="seat-sub bet">🪙 ${p.bet} ₴</div>`;
         if (state.phase === 'svara' || state.phase === 'winner') {
+          subBadge = p.status === 'ready' ? `<div class="seat-sub ready">✓ Готовий</div>` : `<div class="seat-sub not-ready">• Не готовий</div>`;
+        }
+        return `<div class="seat ${p.seat} ${p.status === 'turn' ? 'active-turn' : ''}">${topBadge}<div class="seat-avatar-wrap">${oppFan}<div class="seat-avatar">${p.avatar}</div></div><div class="seat-name">${shortName}</div>${subBadge}</div>`;
+      }).join('');
+
+      const me = state.players.find(p => p.isMe);
+      if (me && me.cards.length) {
+        document.getElementById('myCardsFan').innerHTML = me.cards.map(renderCardHTML).join('');
+        document.getElementById('myPointsBadge').textContent = me.points;
+      }
+
+      const potBox = document.getElementById('centerPotBox');
+      const svaraBox = document.getElementById('centerSvaraBox');
+      const winnerBox = document.getElementById('centerWinnerBox');
+      const svaraTimer = document.getElementById('svaraTimerPill');
+      const betActions = document.getElementById('bettingActions');
+      const nextBar = document.getElementById('nextRoundBar');
+      const myHandArea = document.getElementById('myHandArea');
+
+      potBox.style.display = 'none'; svaraBox.style.display = 'none'; winnerBox.style.display = 'none';
+      svaraTimer.style.display = 'none'; betActions.style.display = 'none'; nextBar.style.display = 'none';
+      myHandArea.style.display = 'flex';
+
+      if (state.phase === 'betting') { potBox.style.display = 'block'; betActions.style.display = 'grid'; }
+      else if (state.phase === 'svara') { svaraBox.style.display = 'block'; svaraTimer.style.display = 'flex'; document.getElementById('svaraEntryVal').textContent = state.svaraEntry; }
+      else if (state.phase === 'winner' && state.winner) {
+        winnerBox.style.display = 'flex'; myHandArea.style.display = 'none'; nextBar.style.display = 'block';
+        document.getElementById('winAmountText').textContent = state.winner.amount;
+        document.getElementById('winAvatar').textContent = state.winner.avatar;
+        document.getElementById('winName').textContent = state.winner.name;
+        document.getElementById('winPoints').textContent = state.winner.points;
+        document.getElementById('winPrizeBadge').textContent = state.winner.amount;
+        document.getElementById('winnerCardsFan').innerHTML = state.winner.cards.map(renderCardHTML).join('');
+        if (state.winner.isMe) { socket.emit('changeBalance', { userId, delta: state.winner.amount }); }
+      }
+    }
+
+    function sendAction(type) {
+      if (!activeTable) return;
+      let cost = 0;
+      if (type === 'call') cost = activeTable.currentBet;
+      if (type === 'raise') cost = activeTable.currentBet * 2;
+      if (type === 'allin') cost = balance;
+      if (cost > balance) return alert('Недостатньо коштів на балансі!');
+      if (cost > 0) socket.emit('changeBalance', { userId, delta: -cost });
+      socket.emit('playerAction', { action: type, amount: cost });
+    }
+
+    function acceptSvara() {
+      if (!activeTable) return;
+      const cost = activeTable.svaraEntry || 20;
+      if (balance < cost) return alert('Недостатньо коштів для входу у свару!');
+      socket.emit('changeBalance', { userId, delta: -cost });
+      socket.emit('joinSvara');
+    }
+
+    function requestNextRound() {
+      if (!activeTable) return;
+      if (balance < activeTable.minBet) { alert('Недостатньо коштів!'); return exitTable(); }
+      socket.emit('changeBalance', { userId, delta: -activeTable.minBet });
+      socket.emit('nextRound');
+    }
+
+    function spinQuickWheel() {
+      if (balance < 5) return alert('Потрібно мінімум 5 ₴!');
+      const mults = [0, 0.5, 1, 1.5, 2, 3, 5, 10];
+      const m = mults[Math.floor(Math.random() * mults.length)];
+      const delta = (5 * m) - 5;
+      socket.emit('changeBalance', { userId, delta });
+      alert(m > 0 ? `Колесо фортуни: X${m}! Виграш +${5 * m} ₴` : 'Випало X0. Спробуйте ще!');
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModals() { document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('open')); }
+
+    function appendChat(msg) {
+      const box = document.getElementById('chatBox');
+      const div = document.createElement('div');
+      div.className = 'chat-msg';
+      div.innerHTML = `<b style="color:#38bdf8;">${msg.user}:</b> ${msg.text}`;
+      box.appendChild(div); box.scrollTop = box.scrollHeight;
+    }
+
+    function sendChat() {
+      const input = document.getElementById('chatInput');
+      if (!input.value.trim()) return;
+      socket.emit('chatMessage', { user: userName, text: input.value });
+      input.value = '';
+    }
+  </script>
+</body>
+</html>
 
