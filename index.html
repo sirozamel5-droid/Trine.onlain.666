@@ -172,4 +172,190 @@
     }
     .seat.active-turn .seat-avatar { border-color: #38bdf8; box-shadow: 0 0 12px rgba(56, 189, 248, 0.6); }
     .opp-cards-fan { position: absolute; top: -6px; left: 50%; transform: translateX(-50%); display: flex; z-index: 1; }
+    .card-back-mini {
+      width: 24px; height: 34px; border-radius: 4px;
+      background: repeating-linear-gradient(45deg, #1d4ed8, #1d4ed8 3px, #1e3a8a 3px, #1e3a8a 6px);
+      border: 1.5px solid #e2e8f0; margin: 0 -6px;
+    }
+    .seat-badge-top {
+      position: absolute; top: -18px; background: rgba(15, 23, 42, 0.92);
+      border: 1px solid #475569; color: #e2e8f0; font-size: 10px; font-weight: 800;
+      padding: 2px 8px; border-radius: 10px; white-space: nowrap; z-index: 4;
+    }
+    .seat-badge-top.call { border-color: #0284c7; background: #0369a1; color: #fff; }
+    .seat-name {
+      background: rgba(15, 23, 42, 0.92); border: 1.5px solid var(--gold);
+      border-radius: 12px; padding: 2px 10px; font-size: 11px; font-weight: 700;
+      color: #fff; white-space: nowrap; max-width: 115px; overflow: hidden; text-overflow: ellipsis;
+    }
+    .seat-name .you-tag { color: #38bdf8; margin-right: 3px; }
+    .seat-sub {
+      margin-top: 3px; background: rgba(15, 23, 42, 0.88); border: 1px solid #334155;
+      border-radius: 10px; padding: 2px 8px; font-size: 10px; font-weight: 700;
+    }
+    .seat-sub.ready { border-color: #15803d; color: #4ade80; }
+    .seat-sub.not-ready { border-color: #991b1b; color: #f87171; }
+    .seat-sub.bet { border-color: var(--gold); color: var(--gold-bright); }
+    .center-box {
+      width: 205px; background: linear-gradient(180deg, rgba(24, 24, 27, 0.92) 0%, rgba(15, 23, 42, 0.95) 100%);
+      border: 1.5px solid var(--gold); border-radius: 16px; padding: 14px 12px;
+      text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,0.65); z-index: 8;
+    }
+    .center-label { font-size: 10px; letter-spacing: 1px; color: var(--gold-bright); font-weight: 800; text-transform: uppercase; margin-bottom: 4px; }
+    .center-pot-val { font-size: 28px; font-weight: 900; color: #fff; margin-bottom: 4px; }
+    .center-comm { font-size: 11px; color: #cbd5e1; }
+    .svara-btn {
+      margin-top: 10px; width: 100%; padding: 11px; border-radius: 12px; border: none;
+      background: linear-gradient(180deg, #fde047 0%, #ca8a04 100%);
+      color: #1c1917; font-weight: 900; font-size: 14px; cursor: pointer;
+    }
+    .winner-stack { display: none; flex-direction: column; gap: 10px; z-index: 9; width: 195px; }
+    .winner-box {
+      background: rgba(18, 22, 29, 0.94); border: 1.5px solid var(--gold);
+      border-radius: 16px; padding: 10px; text-align: center;
+    }
+    .winner-cards-row { display: flex; justify-content: center; margin: 6px 0; }
+    .win-prize-pill {
+      display: inline-block; background: var(--gold-bright); color: #1c1917;
+      font-weight: 900; font-size: 12px; padding: 2px 10px; border-radius: 10px;
+    }
+    .my-hand-area {
+      position: absolute; bottom: 72px; left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; z-index: 12;
+    }
+    .cards-fan { display: flex; justify-content: center; align-items: center; }
+    .playing-card {
+      width: 48px; height: 68px; background: #fff; border-radius: 7px;
+      border: 1px solid #cbd5e1; box-shadow: 0 4px 10px rgba(0,0,0,0.6);
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 4px 5px; font-weight: 900; font-size: 14px; color: #0f172a; margin: 0 -6px;
+    }
+    .playing-card.red { color: #dc2626; }
+    .playing-card:nth-child(1) { transform: rotate(-10deg) translateY(3px); }
+    .playing-card:nth-child(2) { transform: rotate(0deg); z-index: 2; }
+    .playing-card:nth-child(3) { transform: rotate(10deg) translateY(3px); }
+    .card-center-suit { font-size: 22px; text-align: center; line-height: 1; }
+    .points-badge {
+      margin-top: 4px; background: #0f172a; border: 1.5px solid var(--gold);
+      color: var(--gold-bright); font-weight: 900; font-size: 13px;
+      padding: 1px 14px; border-radius: 12px; z-index: 5;
+    }
+    .action-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; z-index: 20; padding-top: 4px; }
+    .act-btn {
+      position: relative; background: #131a29; border: 1.5px solid #334155;
+      border-radius: 12px; padding: 7px 2px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; color: #fff; cursor: pointer;
+    }
+    .act-btn.rekom { border-color: var(--gold-bright); background: linear-gradient(180deg, #3b2f10 0%, #171c26 100%); }
+    .act-btn.call-btn { border-color: #22c55e; background: linear-gradient(180deg, #14532d 0%, #0f291e 100%); }
+    .rekom-tag {
+      position: absolute; top: -8px; background: var(--gold-bright); color: #000;
+      font-size: 8px; font-weight: 900; padding: 1px 5px; border-radius: 6px;
+    }
+    .act-icon { font-size: 14px; margin-bottom: 2px; }
+    .act-title { font-size: 10px; font-weight: 700; }
+    .act-sub { font-size: 9px; color: var(--gold-bright); font-weight: 700; margin-top: 1px; }
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.78);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 60;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: #161b24; border: 1px solid var(--border-subtle); border-radius: 20px;
+      width: 100%; max-width: 390px; padding: 18px;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .close-btn { background: none; border: none; color: var(--text-muted); font-size: 22px; cursor: pointer; }
+    .chat-messages { height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+    .chat-msg { background: var(--bg-card-inner); padding: 8px 12px; border-radius: 10px; font-size: 13px; }
+    .input-field { width: 100%; padding: 11px; border-radius: 12px; background: #262e3d; border: 1px solid var(--border-subtle); color: #fff; }
+  </style>
+</head>
+<body>
+  <div id="lobbyScreen">
+    <header class="header">
+      <div class="logo"><span style="font-size:26px;">🃏</span><div>TRINE<span>ONLINE</span></div></div>
+      <div class="header-actions">
+        <div class="pill-btn">Баланс: <b id="balanceVal">154</b> ₴</div>
+        <div class="pill-btn deposit" onclick="addTestBalance()">💳 Поповнити (+100 ₴)</div>
+      </div>
+      <div class="avatar">😎</div>
+    </header>
+    <div class="ticker">
+      <div class="win-card">
+        <div class="win-top"><span class="badge-game">Trinka</span><span class="badge-mult">X7.6</span></div>
+        <div class="win-user">Бойко Назар</div>
+        <div class="win-bottom"><span>🕒 13сек тому</span><span class="win-amount">+38 ₴</span></div>
+      </div>
+      <div class="win-card">
+        <div class="win-top"><span class="badge-game">Trinka</span><span class="badge-mult">X4.4</span></div>
+        <div class="win-user">Vlad</div>
+        <div class="win-bottom"><span>🕒 3сек тому</span><span class="win-amount">+66 ₴</span></div>
+      </div>
+    </div>
+    <section class="section">
+      <div class="section-title"><span>🏆 Прогрес VIP ›</span></div>
+      <div class="vip-card">
+        <div class="vip-row">
+          <div style="font-size:30px; color:#f59e0b;">☆</div>
+          <div class="vip-progress-wrap">
+            <div class="vip-labels"><span>Ваш оборот</span><span>4,17% ⓘ</span></div>
+            <div class="progress-bar"><div class="progress-fill"></div></div>
+            <div class="vip-sub"><span>Без рівня</span><span>Bronze</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="section">
+      <div class="rooms-header">
+        <h2>ПУБЛІЧНІ КІМНАТИ</h2>
+        <button class="wheel-btn" onclick="spinQuickWheel()">
+          <div class="wheel-mini"></div>
+          <div>Крутити<br>колесо</div>
+        </button>
+      </div>
+      <div class="tabs">
+        <div class="tab active" onclick="switchCategory('trinka', this)">♥️ Trinka</div>
+        <div class="tab" onclick="switchCategory('blind', this)">🃏 Trinka (Сліпий)</div>
+        <div class="tab" onclick="switchCategory('blackjack', this)">🂡 Blackjack</div>
+      </div>
+      <div class="rooms-grid" id="roomsGrid"></div>
+      <div class="pagination" id="pagination">
+        <button class="page-btn" onclick="changePage(1)">&lt;</button>
+        <button class="page-btn active" id="p1" onclick="changePage(1)">1</button>
+        <button class="page-btn" id="p2" onclick="changePage(2)">2</button>
+        <button class="page-btn" onclick="changePage(2)">&gt;</button>
+      </div>
+    </section>
+    <div class="chat-bar" onclick="openModal('chatModal')">
+      <div style="display:flex; align-items:center; gap:10px; font-weight:700; font-size:14px;">
+        <span>💬</span> Чат <span id="onlineCount" style="color:#4ade80;">1 онлайн</span>
+      </div>
+      <span>➔</span>
+    </div>
+  </div>
+
+  <div id="gameScreen">
+    <div class="table-topbar">
+      <button class="circle-icon-btn" onclick="exitTable()">←</button>
+      <div class="balance-pill">
+        <div class="coin-icon">₴</div>
+        <div class="bal-text"><span class="bal-label">БАЛАНС</span><span class="bal-num" id="tableBalance">154</span></div>
+      </div>
+      <div class="timer-pill" id="svaraTimerPill">
+        <span>🕒</span>
+        <div><div style="font-weight:800; color:var(--gold-bright);">СВАРА</div><div style="font-size:9px; color:#cbd5e1;">Раунд</div></div>
+      </div>
+      <button class="circle-icon-btn" onclick="openModal('chatModal')">💬</button>
+    </div>
+    <div class="table-arena">
+      <div class="table-inner-line"></div>
+      <div id="seatsContainer"></div>
+      <div class="center-box" id="centerPotBox">
+        <div class="center-label">ЗАГАЛЬНИЙ БАНК</div>
+        <div class="center-pot-val"><span id="potAmount">0</span> ₴</div>
+        <div class="center-comm">Комісія: 5%</div>
+      </div>
+      <div class="center-box" id="centerSvaraBox" style="display:none;">
+        <div class="center-label" style="font-size:14px;">СВАРА</div>
 
