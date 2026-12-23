@@ -571,7 +571,7 @@
     function spinQuickWheel() {
       if (balance < 5) return alert('Потрібно мінімум 5 ₴!');
       balance -= 5;
-      const mults =;
+      const mults = [0, 0.5, 1, 1.5, 2, 3, 5, 10];
       const m = mults[Math.floor(Math.random() * mults.length)];
       balance += 5 * m; syncBalance();
       alert(m > 0 ? `Колесо фортуни: X${m}! Виграш +${5 * m} ₴` : 'Випало X0. Спробуйте ще!');
