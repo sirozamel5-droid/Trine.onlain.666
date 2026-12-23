@@ -533,4 +533,67 @@
         winnerBox.style.display = 'flex'; myHandArea.style.display = 'none'; nextBar.style.display = 'block';
         document.getElementById('winAmountText').textContent = state.winner.amount;
         document.getElementById('winAvatar').textContent = state.winner.avatar;
+        document.getElementById('winName').textContent = state.winner.name;
+        document.getElementById('winPoints').textContent = state.winner.points;
+        document.getElementById('winPrizeBadge').textContent = state.winner.amount;
+        document.getElementById('winnerCardsFan').innerHTML = state.winner.cards.map(renderCardHTML).join('');
+        if (state.winner.isMe) { balance += state.winner.amount; syncBalance(); }
+      }
+    }
+
+    function sendAction(type) {
+      if (!activeTable) return;
+      let cost = 0;
+      if (type === 'call') cost = activeTable.currentBet;
+      if (type === 'raise') cost = activeTable.currentBet * 2;
+      if (type === 'allin') cost = balance;
+      if (cost > balance) return alert('Недостатньо коштів на балансі!');
+      balance -= cost; syncBalance();
+      socket.emit('playerAction', { action: type, amount: cost });
+    }
+
+    function acceptSvara() {
+      if (!activeTable) return;
+      const cost = activeTable.svaraEntry || 20;
+      if (balance < cost) return alert('Недостатньо коштів для входу у свару!');
+      balance -= cost; syncBalance();
+      socket.emit('joinSvara');
+    }
+
+    function requestNextRound() {
+      if (!activeTable) return;
+      if (balance < activeTable.minBet) { alert('Недостатньо коштів!'); return exitTable(); }
+      balance -= activeTable.minBet; syncBalance();
+      socket.emit('nextRound');
+    }
+
+    function spinQuickWheel() {
+      if (balance < 5) return alert('Потрібно мінімум 5 ₴!');
+      balance -= 5;
+      const mults =;
+      const m = mults[Math.floor(Math.random() * mults.length)];
+      balance += 5 * m; syncBalance();
+      alert(m > 0 ? `Колесо фортуни: X${m}! Виграш +${5 * m} ₴` : 'Випало X0. Спробуйте ще!');
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModals() { document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('open')); }
+
+    function appendChat(msg) {
+      const box = document.getElementById('chatBox');
+      const div = document.createElement('div');
+      div.className = 'chat-msg';
+      div.innerHTML = `<b style="color:#38bdf8;">${msg.user}:</b> ${msg.text}`;
+      box.appendChild(div); box.scrollTop = box.scrollHeight;
+    }
+
+    function sendChat() {
+      const input = document.getElementById('chatInput');
+      if (!input.value.trim()) return;
+      socket.emit('chatMessage', { user: userName, text: input.value });
+      input.value = '';
+    }
+  </script>
+</body>
+</html>
 
