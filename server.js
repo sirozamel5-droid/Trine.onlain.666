@@ -236,6 +236,30 @@ function advanceTurnOrFinish(table) {
 
 io.on('connection', (socket) => {
   socket.emit('initData', { rooms, chatHistory, online: io.engine.clientsCount });
+  socket.on('authUser', async ({ userId, userName }) => {
+    if (!userId) return;
+    const uid = String(userId);
+    socket.join(`user_${uid}`);
+    if (!pool) return socket.emit('balanceUpdated', 0);
+    const res = await pool.query(
+      `INSERT INTO users (user_id, name, balance) VALUES ($1, $2, 0)
+       ON CONFLICT (user_id) DO UPDATE SET name = $2 RETURNING balance`,
+      [uid, userName || 'Гравець']
+    );
+    socket.emit('balanceUpdated', res.rows[0].balance);
+  });
+
+  socket.on('changeBalance', async ({ userId, delta }) => {
+    if (!userId || !pool) return;
+    const uid = String(userId);
+    const res = await pool.query(
+      'UPDATE users SET balance = GREATEST(0, balance + $1) WHERE user_id = $2 RETURNING balance',
+      [Math.round(delta), uid]
+    );
+    if (res.rowCount > 0) {
+      io.to(`user_${uid}`).emit('balanceUpdated', res.rows[0].balance);
+    }
+  });
 
   socket.on('chatMessage', (msg) => {
     const entry = { user: msg.user || 'Гравець', text: String(msg.text).slice(0, 120) };
