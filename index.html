@@ -1,9 +1,18 @@
-<!DOCTYPE html> <html lang="uk"> <head> <meta charset="UTF-8"> <meta name="viewport"content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"> <title>Trine.online.666</title> <script src="https://telegram.org"></script> <scriptsrc="/socket.io/socket.io.js"></script> <style> * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-
-        body {
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Trine.online.666</title>
+    <script src="https://telegram.org"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        html, body {
+            height: 100%;
+            min-height: 100vh;
             background: #12151c;
             color: #fff;
-            height: 100vh;
             display: flex;
             flex-direction: column;
             overflow: hidden;
@@ -38,19 +47,21 @@
         }
         .table-wrapper {
             flex: 1;
+            min-height: 66vh;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 10px 20px;
+            padding: 28px 20px;
             position: relative;
         }
         .poker-table {
             width: 100%;
-            max-width: 380px;
-            height: 82%;
+            max-width: 350px;
+            height: 100%;
+            min-height: 430px;
             background: radial-gradient(circle, #1f6e3d 0%, #114223 100%);
             border: 8px solid #5c4328;
-            border-radius: 170px;
+            border-radius: 175px;
             box-shadow: inset 0 0 30px rgba(0,0,0,0.6), 0 10px 25px rgba(0,0,0,0.5);
             position: relative;
             display: flex;
@@ -63,7 +74,7 @@
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            background: rgba(18, 21, 28, 0.9);
+            background: rgba(18, 21, 28, 0.92);
             border: 2px solid #f5c542;
             border-radius: 16px;
             padding: 10px 24px;
@@ -102,9 +113,9 @@
             align-items: center;
             z-index: 20;
         }
-        .seat-top { top: -25px; }
-        .seat-bottom { bottom: -25px; }
-        .seat-left { left: -10px; top: 55%; transform: translateY(-50%); }
+        .seat-top { top: -22px; }
+        .seat-bottom { bottom: -22px; }
+        .seat-left { left: -8px; top: 55%; transform: translateY(-50%); }
         .turn-timer-badge {
             background: #ff3b30;
             color: #fff;
@@ -117,7 +128,7 @@
             display: none;
         }
         .status-badge {
-            background: rgba(0,0,0,0.75);
+            background: rgba(0,0,0,0.8);
             border: 1px solid #444;
             font-size: 10px;
             padding: 2px 8px;
@@ -332,18 +343,19 @@
                 document.getElementById('winner-sum').innerText = `+${room.winner.winAmount} ₴`;
                 document.getElementById('winner-name').innerText = room.winner.name;
                 document.getElementById('winner-points').innerText = room.winner.points;
-                document.getElementById('winner-cards').innerHTML = (room.winner.cards || []).map(c => renderCardHTML(c)).join('');
+                const wCards = room.winner.cards || new Array();
+                document.getElementById('winner-cards').innerHTML = wCards.map(c => renderCardHTML(c)).join('');
             }
 
             const seatsContainer = document.getElementById('seats-container');
             seatsContainer.innerHTML = '';
-            const seatClasses = ['seat-bottom', 'seat-top', 'seat-left'];
+            const seatClasses = new Array('seat-bottom', 'seat-top', 'seat-left');
 
-            const orderedPlayers = [...room.players];
+            const orderedPlayers = new Array(...room.players);
             const myIdx = orderedPlayers.findIndex(p => p.id === socket.id);
             if (myIdx > 0) {
-                const [meObj] = orderedPlayers.splice(myIdx, 1);
-                orderedPlayers.unshift(meObj);
+                const spliced = orderedPlayers.splice(myIdx, 1);
+                orderedPlayers.unshift(spliced[0]);
             }
 
             orderedPlayers.forEach((p, index) => {
@@ -375,7 +387,7 @@
             return `<div class="card-item ${isRed ? 'red' : ''}"><div>${card.rank}</div><div>${card.suit}</div></div>`;
         }
 
-        const sectors = [
+        const sectors = new Array(
             { label: '0X', color: '#0d9488' },
             { label: 'X2', color: '#4b5563' },
             { label: 'X4', color: '#ef4444' },
@@ -384,7 +396,7 @@
             { label: 'X4', color: '#06b6d4' },
             { label: 'X6', color: '#ec4899' },
             { label: 'X8', color: '#6366f1' }
-        ];
+        );
 
         function drawWheel() {
             const canvas = document.getElementById('wheelCanvas');
@@ -430,7 +442,7 @@
             document.getElementById('wheel-result').innerText = 'Крутимо...';
 
             const canvas = document.getElementById('wheelCanvas');
-            const zeroAngles =;
+            const zeroAngles = new Array(0, 225);
             const chosenZeroAngle = zeroAngles[Math.floor(Math.random() * zeroAngles.length)];
 
             const baseTurns = currentWheelDeg - (currentWheelDeg % 360) + 360 * 5;
