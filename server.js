@@ -1,7 +1,8 @@
 const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
-const path = require('path');const { Pool } = require('pg');
+const path = require('path');
+const { Pool } = require('pg');
 const TelegramBot = require('node-telegram-bot-api');
 
 const pool = process.env.DATABASE_URL
@@ -17,6 +18,10 @@ if (pool) {
     );
   `).catch(console.error);
 }
+
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server);
 
 if (process.env.BOT_TOKEN) {
   const bot = new TelegramBot(process.env.BOT_TOKEN, { polling: true });
@@ -39,13 +44,7 @@ if (process.env.BOT_TOKEN) {
   });
 }
 
-
-const app = express();
-const server = http.createServer(app);
-const io = new Server(server);
-
 app.use(express.static(__dirname));
-
 app.use((req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
@@ -96,28 +95,43 @@ function createDeck() {
   return deck.sort(() => Math.random() - 0.5);
 }
 
+// Підрахунок очок як у TrineOnline (10♣ + 9♦ + 10♦ = 19, тріньки, джокер 6♣)
 function calcTrinkaPoints(cards) {
   if (!cards || cards.length < 3) return 0;
-  if (cards.every(c => c.rank === 'A')) return 33;
-  if (cards[0].rank === cards[1].rank && cards[1].rank === cards[2].rank) {
-    return cards[0].rank === '6' ? 36 : cards[0].val * 3;
-  }
   const hasJoker = cards.some(c => c.rank === '6' && c.suit === '♣');
+  const nonJokers = cards.filter(c => !(c.rank === '6' && c.suit === '♣'));
+
+  if (hasJoker) {
+    const [c1, c2] = nonJokers;
+    if (c1.rank === 'A' && c2.rank === 'A') return 41;
+    if (c1.rank === c2.rank) return c1.rank === '6' ? 36 : 30;
+    if (c1.suit === c2.suit) return c1.val + c2.val + 11;
+    return Math.max(c1.val, c2.val) + 11;
+  }
+
+  if (cards[0].rank === cards[1].rank && cards[1].rank === cards[2].rank) {
+    if (cards[0].rank === 'A') return 33;
+    if (cards[0].rank === '6') return 36;
+    return 30;
+  }
+
+  if (cards.filter(c => c.rank === 'A').length === 2) return 22;
+
   let maxScore = 0;
   for (const s of SUITS) {
     let score = 0;
     for (const c of cards) {
-      if (c.rank === '6' && c.suit === '♣') continue;
       if (c.suit === s) score += c.val;
     }
-    if (hasJoker) score += 11;
     if (score > maxScore) maxScore = score;
   }
-  if (cards.filter(c => c.rank === 'A').length === 2 && maxScore < 22) maxScore = 22;
   return maxScore;
 }
 
+// Чат на 40 повідомлень (при 41-му найстаріше видаляється)
 const chatHistory = [{ user: 'Система', text: 'Ласкаво просимо до TrineOnline!' }];
+const MAX_CHAT_MESSAGES = 40;
+
 const liveTables = {};
 const SEATS_ORDER = ['bottom', 'left-bot', 'left-top', 'top', 'right-top', 'right-bot'];
 
@@ -132,14 +146,52 @@ function getOrCreateTable(category, roomId) {
       minBet: roomMeta.min,
       maxBet: roomMeta.max,
       pot: 0,
-      currentBet: roomMeta.min,
-      phase: 'waiting',
+      currentBlindBet: roomMeta.min,
+      phase: 'waiting', // 'waiting' | 'ready_check' | 'betting' | 'svara' | 'winner'
       turnIndex: 0,
+      turnTimer: null,
+      timeLeft: 10,
       players: [],
       winner: null
     };
   }
   return liveTables[roomId];
+}
+
+function clearTableTimer(table) {
+  if (table.turnTimer) {
+    clearInterval(table.turnTimer);
+    table.turnTimer = null;
+  }
+}
+
+function startTurnTimer(table) {
+  clearTableTimer(table);
+  table.timeLeft = 10;
+  const activePlayer = table.players[table.turnIndex];
+  if (!activePlayer) return;
+
+  io.to(table.roomId).emit('turnTimerTick', {
+    activePlayerId: activePlayer.id,
+    timeLeft: table.timeLeft
+  });
+
+  table.turnTimer = setInterval(() => {
+    table.timeLeft -= 1;
+    io.to(table.roomId).emit('turnTimerTick', {
+      activePlayerId: activePlayer.id,
+      timeLeft: table.timeLeft
+    });
+
+    if (table.timeLeft <= 0) {
+      clearTableTimer(table);
+      // Якщо за 10 секунд не натиснув — програв (автопас)
+      activePlayer.status = 'fold';
+      activePlayer.badge = 'ЧАС ВИЙШОВ';
+      advanceTurnOrFinish(table);
+      broadcastTable(table.roomId);
+    }
+  }, 1000);
 }
 
 function broadcastTable(roomId) {
@@ -150,27 +202,36 @@ function broadcastTable(roomId) {
     const mappedPlayers = table.players.map((p, idx) => {
       const relativeIndex = (idx - viewerIdx + table.players.length) % table.players.length;
       const isMe = p.id === viewer.id;
+      const canSeeCards = (isMe && !p.isBlind) || table.phase === 'winner';
       return {
         id: p.id,
         name: p.name,
         seat: SEATS_ORDER[relativeIndex] || 'top',
         bet: p.bet,
         status: p.status,
+        isReady: p.isReady,
+        isBlind: p.isBlind,
         badge: p.badge,
         avatar: p.avatar,
         isMe,
-        cards: isMe || table.phase === 'winner' ? p.cards : [],
-        points: isMe || table.phase === 'winner' ? p.points : 0
+        cards: canSeeCards ? p.cards : [],
+        points: canSeeCards ? p.points : 0
       };
     });
 
+    const activePlayer = table.players[table.turnIndex];
     io.to(viewer.id).emit('tableState', {
       roomId: table.roomId,
+      category: table.category,
       roomName: table.roomName,
       minBet: table.minBet,
+      maxBet: table.maxBet,
       pot: table.pot,
-      currentBet: table.currentBet,
-      phase: table.phase === 'waiting' ? 'betting' : table.phase,
+      blindBet: table.currentBlindBet,
+      openBet: table.currentBlindBet * 2,
+      phase: table.phase,
+      activePlayerId: activePlayer ? activePlayer.id : null,
+      timeLeft: table.timeLeft,
       svaraEntry: table.svaraEntry || table.minBet * 2,
       players: mappedPlayers,
       winner: table.winner
@@ -180,26 +241,45 @@ function broadcastTable(roomId) {
   });
 }
 
+function updateRoomPhaseOnJoin(table) {
+  clearTableTimer(table);
+  if (table.players.length < 2) {
+    table.phase = 'waiting';
+    table.pot = 0;
+    table.players.forEach(p => { p.isReady = false; p.status = 'waiting'; p.cards = []; p.badge = ''; });
+  } else if (table.phase === 'waiting') {
+    table.phase = 'ready_check';
+    table.players.forEach(p => { p.isReady = false; p.status = 'not-ready'; p.cards = []; p.badge = ''; });
+  }
+}
+
 function startNewHand(table) {
-  if (table.players.length === 0) return;
+  if (table.players.length < 2) {
+    updateRoomPhaseOnJoin(table);
+    return;
+  }
   const deck = createDeck();
-  table.phase = table.players.length >= 2 ? 'betting' : 'waiting';
+  table.phase = 'betting';
+  table.currentBlindBet = table.minBet;
   table.pot = table.minBet * table.players.length;
-  table.currentBet = table.minBet;
   table.turnIndex = 0;
   table.winner = null;
 
   table.players.forEach((p, idx) => {
     p.bet = table.minBet;
     p.badge = '';
+    p.isBlind = (table.category === 'blind'); // У сліпому режимі карти закриті
     p.cards = [deck.pop(), deck.pop(), deck.pop()];
     p.points = calcTrinkaPoints(p.cards);
-    p.status = idx === 0 && table.players.length >= 2 ? 'turn' : 'ready';
+    p.status = idx === 0 ? 'turn' : 'ready';
   });
+
+  startTurnTimer(table);
 }
 
 function finishTableRound(table, winner) {
-  const netWin = Math.floor(table.pot * 0.95);
+  clearTableTimer(table);
+  const netWin = Math.floor(table.pot * 0.95); // Комісія 5%
   table.phase = 'winner';
   table.winner = {
     id: winner.id,
@@ -212,158 +292,3 @@ function finishTableRound(table, winner) {
 }
 
 function advanceTurnOrFinish(table) {
-  const active = table.players.filter(p => p.status !== 'fold');
-  if (active.length <= 1) {
-    finishTableRound(table, active[0] || table.players[0]);
-    return;
-  }
-  table.turnIndex = (table.turnIndex + 1) % table.players.length;
-  if (table.turnIndex === 0) {
-    const topScore = Math.max(...active.map(p => p.points));
-    const leaders = active.filter(p => p.points === topScore);
-    if (leaders.length > 1 && table.phase === 'betting') {
-      table.phase = 'svara';
-      table.svaraEntry = Math.round(table.pot / 2);
-    } else {
-      finishTableRound(table, leaders[0]);
-    }
-  } else {
-    table.players.forEach((p, idx) => {
-      if (p.status !== 'fold') p.status = idx === table.turnIndex ? 'turn' : 'ready';
-    });
-  }
-}
-
-io.on('connection', (socket) => {
-  socket.emit('initData', { rooms, chatHistory, online: io.engine.clientsCount });
-  socket.on('authUser', async ({ userId, userName }) => {
-    if (!userId) return;
-    const uid = String(userId);
-    socket.join(`user_${uid}`);
-    if (!pool) return socket.emit('balanceUpdated', 0);
-    const res = await pool.query(
-      `INSERT INTO users (user_id, name, balance) VALUES ($1, $2, 0)
-       ON CONFLICT (user_id) DO UPDATE SET name = $2 RETURNING balance`,
-      [uid, userName || 'Гравець']
-    );
-    socket.emit('balanceUpdated', res.rows[0].balance);
-  });
-
-  socket.on('changeBalance', async ({ userId, delta }) => {
-    if (!userId || !pool) return;
-    const uid = String(userId);
-    const res = await pool.query(
-      'UPDATE users SET balance = GREATEST(0, balance + $1) WHERE user_id = $2 RETURNING balance',
-      [Math.round(delta), uid]
-    );
-    if (res.rowCount > 0) {
-      io.to(`user_${uid}`).emit('balanceUpdated', res.rows[0].balance);
-    }
-  });
-
-  socket.on('chatMessage', (msg) => {
-    const entry = { user: msg.user || 'Гравець', text: String(msg.text).slice(0, 120) };
-    chatHistory.push(entry);
-    if (chatHistory.length > 30) chatHistory.shift();
-    io.emit('newChatMessage', entry);
-  });
-
-  socket.on('joinRoom', ({ category, roomId, userName }) => {
-    const roomMeta = rooms[category] && rooms[category].find(r => r.id === roomId);
-    const table = getOrCreateTable(category, roomId);
-    if (!roomMeta || !table) return;
-
-    socket.join(roomId);
-    socket.data.roomId = roomId;
-    socket.data.category = category;
-
-    if (!table.players.some(p => p.id === socket.id)) {
-      table.players.push({
-        id: socket.id,
-        name: userName || 'Гравець',
-        bet: table.minBet,
-        status: 'ready',
-        badge: '',
-        avatar: '😎',
-        cards: [],
-        points: 0
-      });
-    }
-
-    roomMeta.players = table.players.length;
-    io.emit('updateRooms', rooms);
-
-    startNewHand(table);
-    broadcastTable(roomId);
-  });
-
-  socket.on('playerAction', ({ action, amount }) => {
-    const roomId = socket.data.roomId;
-    const table = liveTables[roomId];
-    if (!table) return;
-
-    const player = table.players.find(p => p.id === socket.id);
-    if (!player) return;
-
-    if (action === 'fold') {
-      player.status = 'fold';
-      player.badge = 'FOLD';
-    } else if (action === 'call' || action === 'raise' || action === 'allin') {
-      const add = amount || table.currentBet;
-      player.bet += add;
-      table.pot += add;
-      table.currentBet = Math.max(table.currentBet, add);
-      player.badge = action === 'raise' ? `RAISE +${add}` : `CALL +${add}`;
-      player.status = 'ready';
-    }
-
-    advanceTurnOrFinish(table);
-    broadcastTable(roomId);
-  });
-
-  socket.on('joinSvara', () => {
-    const roomId = socket.data.roomId;
-    const table = liveTables[roomId];
-    if (!table) return;
-    const player = table.players.find(p => p.id === socket.id);
-    if (player) {
-      table.pot += table.svaraEntry || table.minBet;
-      const deck = createDeck();
-      player.cards = [deck.pop(), deck.pop(), deck.pop()];
-      player.points = calcTrinkaPoints(player.cards);
-      player.status = 'ready';
-    }
-    const active = table.players.filter(p => p.status !== 'fold');
-    const winner = active.sort((a, b) => b.points - a.points)[0];
-    finishTableRound(table, winner);
-    broadcastTable(roomId);
-  });
-
-  socket.on('nextRound', () => {
-    const roomId = socket.data.roomId;
-    const table = liveTables[roomId];
-    if (!table) return;
-    startNewHand(table);
-    broadcastTable(roomId);
-  });
-
-  function handleDisconnect() {
-    const data = socket.data || {};
-    const roomId = data.roomId;
-    const category = data.category;
-    if (!roomId || !liveTables[roomId]) return;
-    const table = liveTables[roomId];
-    table.players = table.players.filter(p => p.id !== socket.id);
-    const roomMeta = rooms[category] && rooms[category].find(r => r.id === roomId);
-    if (roomMeta) roomMeta.players = table.players.length;
-    io.emit('updateRooms', rooms);
-    broadcastTable(roomId);
-  }
-
-  socket.on('leaveRoom', handleDisconnect);
-  socket.on('disconnect', handleDisconnect);
-});
-
-const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log(`TrineOnline running on port ${PORT}`));
-
