@@ -263,4 +263,222 @@
             <button class="btn-gold" style="width:100%;" onclick="spinWheel()">КРУТИТИ (10 ₴)</button>
         </div>
     </div>
+    <script>
+        const tg = window.Telegram?.WebApp;
+        if (tg) tg.expand();
+
+        const socket = io();
+        const userName = tg?.initDataUnsafe?.user?.first_name || 'Гравець_' + Math.floor(Math.random() * 100);
+        const userId = tg?.initDataUnsafe?.user?.id || Math.floor(100000 + Math.random() * 900000);
+        document.getElementById('user-id').innerText = userId;
+
+        let myBalance = 140;
+        let currentRoomId = null;
+        let currentAnte = 5;
+
+        function updateBalanceUI() {
+            document.getElementById('lobby-balance').innerText = myBalance + ' ₴';
+            document.getElementById('my-balance').innerText = myBalance;
+        }
+        updateBalanceUI();
+
+        function enterRoom(roomId, ante) {
+            if (myBalance < ante) {
+                alert('Недостатньо коштів для входу за цей стіл!');
+                return;
+            }
+            currentRoomId = roomId;
+            currentAnte = ante;
+            document.getElementById('lobby-screen').classList.remove('active');
+            document.getElementById('game-screen').classList.add('active');
+            document.getElementById('btn-bet').innerText = `+${ante} ₴`;
+
+            // Вхід у кімнату (баланс НЕ знімається!)
+            socket.emit('joinRoom', {
+                roomId: roomId,
+                name: userName,
+                balance: myBalance,
+                ante: ante
+            });
+        }
+
+        function exitToLobby() {
+            socket.emit('leaveRoom');
+            currentRoomId = null;
+            document.getElementById('game-screen').classList.remove('active');
+            document.getElementById('lobby-screen').classList.add('active');
+        }
+
+        function sendReady() {
+            if (!currentRoomId) return;
+            socket.emit('playerReady', { roomId: currentRoomId });
+        }
+
+        function sendAction(action) {
+            if (!currentRoomId) return;
+            socket.emit('playerAction', { roomId: currentRoomId, action });
+        }
+
+        socket.on('onlineUpdate', (count) => {
+            document.getElementById('online-count').innerText = `${count} онлайн`;
+        });
+
+        function sendChat() {
+            const inp = document.getElementById('chat-input');
+            if (!inp.value.trim()) return;
+            socket.emit('lobbyChat', { name: userName, text: inp.value });
+            inp.value = '';
+        }
+
+        socket.on('lobbyChatMsg', ({ name, text }) => {
+            const box = document.getElementById('chat-messages');
+            box.innerHTML += `<div><b style="color:#f5c542;">${name}:</b> ${text}</div>`;
+            box.scrollTop = box.scrollHeight;
+        });
+
+        socket.on('updateRoom', (room) => {
+            document.getElementById('pot-amount').innerText = room.pot;
+
+            const me = room.players.find(p => p.id === socket.id);
+            if (me) {
+                myBalance = me.balance;
+                updateBalanceUI();
+
+                const myCardsBar = document.getElementById('my-cards-bar');
+                if (room.state === 'playing' && me.cards && me.cards.length) {
+                    myCardsBar.style.display = 'flex';
+                    myCardsBar.innerHTML = me.cards.map(c => renderCardHTML(c)).join('');
+                } else {
+                    myCardsBar.style.display = 'none';
+                }
+            }
+
+            const btnReady = document.getElementById('btn-ready');
+            const gameActions = document.getElementById('game-actions');
+
+            if (room.state === 'playing') {
+                btnReady.style.display = 'none';
+                gameActions.style.display = (room.activePlayerId === socket.id) ? 'flex' : 'none';
+                document.getElementById('winner-box').style.display = 'none';
+            } else {
+                btnReady.style.display = 'block';
+                btnReady.innerText = me?.isReady ? 'ОЧІКУЄМО СУПЕРНИКА...' : `ГОТОВИЙ (СТАВКА ${room.ante} ₴)`;
+                gameActions.style.display = 'none';
+            }
+
+            if (room.state === 'finished' && room.winner) {
+                const wBox = document.getElementById('winner-box');
+                wBox.style.display = 'block';
+                document.getElementById('winner-sum').innerText = `+${room.winner.winAmount} ₴`;
+                document.getElementById('winner-name').innerText = room.winner.name;
+                document.getElementById('winner-points').innerText = room.winner.points;
+                const wCards = room.winner.cards || new Array();
+                document.getElementById('winner-cards').innerHTML = wCards.map(c => renderCardHTML(c)).join('');
+            }
+
+            const seatsContainer = document.getElementById('seats-container');
+            seatsContainer.innerHTML = '';
+            const seatClasses = new Array('seat-bottom', 'seat-top', 'seat-left');
+
+            const orderedPlayers = new Array(...room.players);
+            const myIdx = orderedPlayers.findIndex(p => p.id === socket.id);
+            if (myIdx > 0) {
+                const spliced = orderedPlayers.splice(myIdx, 1);
+                orderedPlayers.unshift(spliced[0]);
+            }
+
+            orderedPlayers.forEach((p, index) => {
+                const posClass = seatClasses[index % seatClasses.length];
+                const isTurn = (room.state === 'playing' && room.activePlayerId === p.id);
+
+                seatsContainer.innerHTML += `
+                    <div class="player-seat ${posClass}">
+                        <div id="timer-${p.id}" class="turn-timer-badge" style="display:${isTurn ? 'block' : 'none'}">СЛОВО: 10с</div>
+                        <div class="status-badge">${p.status}</div>
+                        <div class="avatar ${isTurn ? 'active-turn' : ''}">😎</div>
+                        <div class="player-name">${p.id === socket.id ? 'Ви (' + p.name + ')' : p.name}</div>
+                    </div>
+                `;
+            });
+        });
+
+        socket.on('timerTick', ({ activeId, timeLeft }) => {
+            document.querySelectorAll('.turn-timer-badge').forEach(el => el.style.display = 'none');
+            const activeTimer = document.getElementById('timer-' + activeId);
+            if (activeTimer) {
+                activeTimer.style.display = 'block';
+                activeTimer.innerText = `СЛОВО: ${timeLeft}с`;
+            }
+        });
+
+        function renderCardHTML(card) {
+            const isRed = (card.suit === '♥' || card.suit === '♦');
+            return `<div class="card-item ${isRed ? 'red' : ''}"><div>${card.rank}</div><div>${card.suit}</div></div>`;
+        }
+
+        const sectors = new Array(
+            { label: '0X', color: '#0d9488' }, { label: 'X2', color: '#4b5563' },
+            { label: 'X4', color: '#ef4444' }, { label: '0X', color: '#eab308' },
+            { label: 'X2', color: '#f97316' }, { label: 'X4', color: '#06b6d4' },
+            { label: 'X6', color: '#ec4899' }, { label: 'X8', color: '#6366f1' }
+        );
+
+        function drawWheel() {
+            const canvas = document.getElementById('wheelCanvas');
+            const ctx = canvas.getContext('2d');
+            const cx = 150, cy = 150, r = 145;
+            const arc = (2 * Math.PI) / sectors.length;
+            const startOffset = -Math.PI / 2 - arc / 2;
+
+            sectors.forEach((sec, i) => {
+                const angle = startOffset + i * arc;
+                ctx.beginPath(); ctx.moveTo(cx, cy);
+                ctx.arc(cx, cy, r, angle, angle + arc);
+                ctx.fillStyle = sec.color; ctx.fill();
+
+                ctx.save(); ctx.translate(cx, cy); ctx.rotate(angle + arc / 2);
+                ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.font = 'bold 18px sans-serif';
+                ctx.fillText(sec.label, r - 25, 6); ctx.restore();
+            });
+
+            ctx.beginPath(); ctx.arc(cx, cy, 24, 0, 2 * Math.PI);
+            ctx.fillStyle = '#1f2937'; ctx.fill();
+            ctx.lineWidth = 4; ctx.strokeStyle = '#9ca3af'; ctx.stroke();
+        }
+        drawWheel();
+
+        let currentWheelDeg = 0;
+        let isSpinning = false;
+
+        function spinWheel() {
+            if (isSpinning) return;
+            if (myBalance < 10) {
+                alert('Недостатньо коштів (потрібно 10 ₴)');
+                return;
+            }
+            myBalance -= 10;
+            updateBalanceUI();
+            isSpinning = true;
+            document.getElementById('wheel-result').innerText = 'Крутимо...';
+
+            const canvas = document.getElementById('wheelCanvas');
+            const zeroAngles = new Array(0, 225);
+            const chosenZeroAngle = zeroAngles[Math.floor(Math.random() * zeroAngles.length)];
+
+            const baseTurns = currentWheelDeg - (currentWheelDeg % 360) + 360 * 5;
+            currentWheelDeg = baseTurns + chosenZeroAngle;
+
+            canvas.style.transform = `rotate(${currentWheelDeg}deg)`;
+
+            setTimeout(() => {
+                isSpinning = false;
+                document.getElementById('wheel-result').innerText = 'Випало 0X — виграш 0 ₴';
+            }, 4000);
+        }
+
+        function openWheel() { document.getElementById('wheel-modal').style.display = 'flex'; }
+        function closeWheel() { document.getElementById('wheel-modal').style.display = 'none'; }
+    </script>
+</body>
+</html>
 
