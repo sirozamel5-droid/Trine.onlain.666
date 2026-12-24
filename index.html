@@ -781,3 +781,55 @@
         const amIBlind = me && me.isBlind;
         document.getElementById('btnBlindAction').style.display = (isBlindMode && amIBlind) ? 'flex' : 'none';
         document.getElementById('btnLookAction').style.display = amIBlind ? 'flex' : 'none';
+        document.getElementById('btnCallAction').style.display = amIBlind ? 'none' : 'flex';
+
+        if (me) {
+          if (amIBlind) {
+            document.getElementById('myCardsFan').innerHTML = `<div class="playing-card back"></div><div class="playing-card back"></div><div class="playing-card back"></div>`;
+            document.getElementById('myPointsBadge').textContent = 'В ТЕМНУ';
+          } else if (me.cards.length) {
+            document.getElementById('myCardsFan').innerHTML = me.cards.map(renderCardHTML).join('');
+            document.getElementById('myPointsBadge').textContent = me.points;
+          }
+        }
+      } else if (state.phase === 'svara') {
+        turnTimerPill.style.display = 'none';
+        svaraBox.style.display = 'block';
+        document.getElementById('svaraEntryVal').textContent = state.svaraEntry;
+      } else if (state.phase === 'winner' && state.winner) {
+        turnTimerPill.style.display = 'none';
+        winnerBox.style.display = 'flex';
+        nextBar.style.display = 'block';
+        document.getElementById('winAmountText').textContent = state.winner.amount;
+        document.getElementById('winAvatar').textContent = state.winner.avatar;
+        document.getElementById('winName').textContent = state.winner.name;
+        document.getElementById('winPoints').textContent = state.winner.points;
+        document.getElementById('winPrizeBadge').textContent = state.winner.amount;
+        document.getElementById('winnerCardsFan').innerHTML = state.winner.cards.map(renderCardHTML).join('');
+        if (state.winner.isMe) { socket.emit('changeBalance', { userId, delta: state.winner.amount }); }
+      }
+    }
+
+    function sendAction(type) {
+      if (!activeTable) return;
+      let cost = 0;
+      if (type === 'blind_bet') cost = activeTable.blindBet;
+      if (type === 'call') cost = activeTable.openBet;
+      if (type === 'raise') cost = activeTable.openBet * 2;
+      if (cost > balance) return alert('Недостатньо коштів на балансі!');
+      if (cost > 0) socket.emit('changeBalance', { userId, delta: -cost });
+      socket.emit('playerAction', { action: type, amount: cost });
+    }
+
+    function acceptSvara() {
+      if (!activeTable) return;
+      const cost = activeTable.svaraEntry;
+      if (cost > balance) return alert('Недостатньо коштів для входу у свару!');
+      socket.emit('changeBalance', { userId, delta: -cost });
+      socket.emit('joinSvara');
+    }
+
+    function requestNextRound() { socket.emit('nextRound'); }
+  </script>
+</body>
+</html>
