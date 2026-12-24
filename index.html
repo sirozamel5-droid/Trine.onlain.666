@@ -140,4 +140,127 @@
     </style>
 </head>
 <body>
+    <!-- ЕКРАН 1: ЛОБІ -->
+    <div id="lobby-screen" class="screen active">
+        <div class="lobby-header">
+            <div class="lobby-top-row">
+                <div class="brand-title">♠ TRINE ONLINE</div>
+                <div class="id-badge">ID: <span id="user-id">700510</span></div>
+            </div>
+            <div class="lobby-bal-row">
+                <div>Баланс: <b id="lobby-balance" style="color:#f5c542;">140 ₴</b></div>
+                <button class="btn-topup" onclick="alert('Для поповнення зверніться до адміністратора за вашим ID')">Поповнити за ID</button>
+            </div>
+        </div>
+
+        <div class="lobby-scroll">
+            <div class="wheel-banner" onclick="openWheel()">
+                <div>
+                    <div style="font-weight:bold; color:#f5c542;">🎡 Колесо фортуни</div>
+                    <div style="font-size:12px; color:#aaa;">Випробуй удачу та виграй бонус</div>
+                </div>
+                <div style="font-size:20px;">›</div>
+            </div>
+
+            <div style="font-size:13px; color:#aaa; font-weight:bold;">ОБЕРІТЬ СТІЛ (ТРІНЬКА):</div>
+            <div class="rooms-grid">
+                <div class="room-card">
+                    <div>
+                        <div class="room-title">Народний</div>
+                        <div class="room-ante">Ставка: 5 ₴</div>
+                    </div>
+                    <button class="btn-enter" onclick="enterRoom('room_5', 5)">УВІЙТИ</button>
+                </div>
+                <div class="room-card">
+                    <div>
+                        <div class="room-title">Двацуня</div>
+                        <div class="room-ante">Ставка: 20 ₴</div>
+                    </div>
+                    <button class="btn-enter" onclick="enterRoom('room_20', 20)">УВІЙТИ</button>
+                </div>
+                <div class="room-card">
+                    <div>
+                        <div class="room-title">Полтос</div>
+                        <div class="room-ante">Ставка: 50 ₴</div>
+                    </div>
+                    <button class="btn-enter" onclick="enterRoom('room_50', 50)">УВІЙТИ</button>
+                </div>
+                <div class="room-card">
+                    <div>
+                        <div class="room-title">Мажорка</div>
+                        <div class="room-ante">Ставка: 200 ₴</div>
+                    </div>
+                    <button class="btn-enter" onclick="enterRoom('room_200', 200)">УВІЙТИ</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="chat-box">
+            <div style="font-size:12px; margin-bottom:4px;">💬 Чат • <span id="online-count" style="color:#22c55e;">1 онлайн</span></div>
+            <div class="chat-messages" id="chat-messages"></div>
+            <div class="chat-input-row">
+                <input id="chat-input" class="chat-input" placeholder="Повідомлення..." onkeypress="if(event.key==='Enter') sendChat()">
+                <button class="btn-topup" onclick="sendChat()">→</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ЕКРАН 2: ІГРОВИЙ СТІЛ -->
+    <div id="game-screen" class="screen">
+        <div class="top-bar">
+            <button class="circle-btn" onclick="exitToLobby()">←</button>
+            <div class="balance-pill">
+                <div class="coin">₴</div>
+                <div>
+                    <div style="font-size:9px; color:#aaa;">БАЛАНС</div>
+                    <div id="my-balance" style="font-weight:bold; font-size:15px;">140</div>
+                </div>
+            </div>
+            <button class="circle-btn" onclick="openWheel()">🎡</button>
+        </div>
+
+        <div class="table-wrapper">
+            <div class="poker-table">
+                <div class="center-pot-box">
+                    <div class="center-pot-label">БАНК</div>
+                    <div class="center-pot-value"><span id="pot-amount">0</span> ₴</div>
+                </div>
+
+                <div class="winner-overlay" id="winner-box">
+                    <div style="color:#aaa; font-size:11px;">ПЕРЕМОЖЕЦЬ</div>
+                    <div id="winner-sum" style="font-size:22px; font-weight:bold; color:#f5c542;">+0 ₴</div>
+                    <div id="winner-name" style="font-size:14px; margin-bottom:6px;">Гравець</div>
+                    <div style="font-size:12px; color:#aaa;">Очки: <span id="winner-points">0</span></div>
+                    <div class="cards-row" id="winner-cards"></div>
+                </div>
+
+                <div id="seats-container"></div>
+            </div>
+        </div>
+
+        <div id="my-cards-bar" style="display:none; justify-content:center; gap:8px; margin-bottom:6px;"></div>
+
+        <div class="bottom-controls">
+            <button id="btn-ready" class="btn-gold" onclick="sendReady()">ГОТОВИЙ</button>
+            <div id="game-actions" class="action-row" style="display:none;">
+                <button class="btn-dark" onclick="sendAction('fold')">ПАС</button>
+                <button id="btn-bet" class="btn-gold" onclick="sendAction('bet')">+5 ₴</button>
+                <button class="btn-dark" onclick="sendAction('showdown')">ВСКРИТИ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- КОЛЕСО ФОРТУНИ -->
+    <div class="modal-bg" id="wheel-modal">
+        <div class="wheel-card">
+            <button class="close-wheel" onclick="closeWheel()">✕</button>
+            <h3 style="margin-bottom:6px;">Колесо фортуни</h3>
+            <div id="wheel-result" style="font-size:13px; color:#f5c542; min-height:20px;">Натисніть кнопку, щоб крутити</div>
+            <div class="wheel-container">
+                <div class="pointer"></div>
+                <canvas id="wheelCanvas" width="300" height="300"></canvas>
+            </div>
+            <button class="btn-gold" style="width:100%;" onclick="spinWheel()">КРУТИТИ (10 ₴)</button>
+        </div>
+    </div>
 
