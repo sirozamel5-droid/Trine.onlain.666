@@ -556,5 +556,117 @@
       <button class="svara-btn" style="margin-top:0;" onclick="requestNextRound()">НАСТУПНА РОЗДАЧА</button>
     </div>
   </div>
+  <div class="modal-overlay" id="wheelModal">
+    <div class="modal" style="text-align:center;">
+      <div class="modal-head"><h3>Колесо фортуни</h3><button class="close-btn" onclick="closeModals()">✕</button></div>
+      <p style="font-size:12px; color:#cbd5e1;" id="wheelStatusText">Ласкаво просимо до колеса фортуни! Оберіть ставку, щоб крутити колесо.</p>
+      <div class="wheel-wrap">
+        <div class="wheel-pointer"></div>
+        <div class="wheel-disk" id="wheelDisk">
+          <div class="wheel-center-dot"></div>
+          <div class="wheel-labels">
+            <span style="top:18px; left:112px;">X4</span>
+            <span style="top:46px; right:42px;">X0</span>
+            <span style="top:110px; right:18px;">X2</span>
+            <span style="bottom:46px; right:42px;">X4</span>
+            <span style="bottom:18px; left:112px;">X6</span>
+            <span style="bottom:46px; left:42px;">X8</span>
+            <span style="top:110px; left:18px;">0X</span>
+            <span style="top:46px; left:42px;">X2</span>
+          </div>
+        </div>
+      </div>
+      <div class="bet-chips">
+        <button class="chip-btn" onclick="spinWheelWithBet(5)">5 ₴</button>
+        <button class="chip-btn" onclick="spinWheelWithBet(10)">10 ₴</button>
+        <button class="chip-btn" onclick="spinWheelWithBet(20)">20 ₴</button>
+        <button class="chip-btn" onclick="spinWheelWithBet(50)">50 ₴</button>
+        <button class="chip-btn" onclick="spinWheelWithBet(100)">100 ₴</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНЕ ВІКНО: ПОПОВНЕННЯ РАХУНКУ -->
+  <div class="modal-overlay" id="depositModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Поповнення рахунку</h3>
+        <button class="close-btn" onclick="closeModals()">✕</button>
+      </div>
+
+      <div id="depositFormStep">
+        <p class="cash-subtitle">Оберіть суму поповнення, створіть заявку і отримаєте картку для оплати з таймером резерву.</p>
+
+        <div class="presets-grid">
+          <button class="preset-btn selected" onclick="selectPreset(this, 100)">100 ₴</button>
+          <button class="preset-btn" onclick="selectPreset(this, 200)">200 ₴</button>
+          <button class="preset-btn" onclick="selectPreset(this, 300)">300 ₴</button>
+          <button class="preset-btn" onclick="selectPreset(this, 500)">500 ₴</button>
+          <button class="preset-btn" onclick="selectPreset(this, 1000)">1000 ₴</button>
+          <button class="preset-btn" onclick="selectPreset(this, 2000)">2000 ₴</button>
+        </div>
+
+        <label class="cash-label" for="depositAmount">Сума поповнення</label>
+        <input type="number" id="depositAmount" class="cash-input" value="100" step="100" min="100" />
+
+        <div class="cash-info-box">
+          Мінімальна сума: <strong>100 ₴</strong>. Сума повинна бути кратною <strong>100 ₴</strong>.
+        </div>
+
+        <button class="cash-primary-btn" id="createDepositBtn" onclick="createDeposit()">Створити заявку на поповнення</button>
+
+        <a href="https://t.me" target="_blank" class="manager-link">
+          Поповнити криптою через менеджера<br>@trinka_1
+        </a>
+      </div>
+
+      <div id="depositPaymentStep" style="display:none;">
+        <div class="dep-created-label">ЗАЯВКУ СТВОРЕНО</div>
+        <div class="dep-big-amount" id="payAmountText">100 ₴</div>
+        <div class="dep-status-pill">Очікує оплати</div>
+
+        <p class="cash-subtitle">
+          Перекажіть рівно цю суму на картку нижче. Заявка активна протягом 5 хв. Обов'язково додайте квитанцію до оплати нижче!
+        </p>
+
+        <div class="dep-info-card">
+          <div class="dep-card-label">КАРТКА ДЛЯ ОПЛАТИ</div>
+          <div class="dep-card-value" id="payCardNumber">0000 0000 0000 0000</div>
+          <button type="button" class="dep-copy-btn" onclick="copyDepositCard()">Копіювати</button>
+        </div>
+
+        <div class="dep-info-card">
+          <div class="dep-card-label">ID ЗАЯВКИ</div>
+          <div class="dep-card-value">#<span id="payTxId">0</span></div>
+        </div>
+
+        <div class="dep-info-card">
+          <div class="dep-card-label">РЕЗЕРВ ДО</div>
+          <div class="dep-card-value" id="payReserveUntil">—</div>
+        </div>
+
+        <div class="dep-timer-row">
+          <span>Час до завершення</span>
+          <span id="reserveTimer">05:00</span>
+        </div>
+        <div class="dep-progress-wrap">
+          <div class="dep-progress-bar" id="reserveProgressBar"></div>
+        </div>
+
+        <div class="dep-info-card">
+          <div class="dep-card-label" style="text-transform:none; font-size:13px; color:#e2e8f0;">Квитанція</div>
+          <div class="dep-file-row">
+            <input type="file" id="receiptFileInput" accept="image/*,.pdf" style="display:none;" onchange="onReceiptSelected(this)" />
+            <button type="button" class="dep-file-btn" onclick="document.getElementById('receiptFileInput').click()">Вибрати файл</button>
+            <span class="dep-file-name" id="receiptFileName">Файл не вибрано</span>
+          </div>
+        </div>
+
+        <button type="button" class="dep-paid-btn" id="confirmPaidBtn" onclick="confirmDepositPaid()">Я ОПЛАТИВ</button>
+        <button type="button" class="dep-cancel-btn" onclick="cancelDepositOrder(true)">СКАСУВАТИ</button>
+      </div>
+    </div>
+  </div>
+  <div id="bottomToast" class="bottom-toast"></div>
 
 
