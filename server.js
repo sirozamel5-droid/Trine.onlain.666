@@ -305,4 +305,128 @@ function advanceTurnOrFinish(table) {
   });
   startTurnTimer(table);
 }
+io.on('connection', (socket) => {
+  socket.emit('initData', { rooms: rooms, chatHistory: chatHistory, online: io.engine.clientsCount });
+
+  socket.on('authUser', async ({ userId, userName }) => {
+    if (!userId) return;
+    const uid = String(userId);
+    socket.join('user_' + uid);
+    if (!pool) return socket.emit('balanceUpdated', 0);
+    const res = await pool.query(
+      'INSERT INTO users (user_id, name, balance, frozen) VALUES ($1, $2, 0, 0) ON CONFLICT (user_id) DO UPDATE SET name = $2 RETURNING balance',
+      [uid, userName || 'Гравець']
+    );
+    socket.emit('balanceUpdated', res.rows[0].balance);
+  });
+
+  socket.on('changeBalance', async ({ userId, delta }) => {
+    if (!userId || !pool) return;
+    const uid = String(userId);
+    const res = await pool.query(
+      'UPDATE users SET balance = GREATEST(0, balance + $1) WHERE user_id = $2 RETURNING balance',
+      [Number(delta), uid]
+    );
+    if (res.rowCount) {
+      io.to('user_' + uid).emit('balanceUpdated', res.rows[0].balance);
+    }
+  });
+
+  socket.on('chatMessage', (msg) => {
+    chatHistory.push(msg);
+    if (chatHistory.length > 50) chatHistory.shift();
+    io.emit('newChatMessage', msg);
+  });
+
+  socket.on('requestDeposit', async ({ userId, userName, amount }) => {
+    const sum = parseInt(amount, 10);
+    if (!userId || !pool || sum < 100 || sum % 100 !== 0) return;
+    const uid = String(userId);
+    const txRes = await pool.query(
+      "INSERT INTO transactions (user_id, type, amount, status) VALUES ($1, 'deposit', $2, 'pending') RETURNING id",
+      [uid, sum]
+    );
+    const txId = txRes.rows[0].id;
+    const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+
+    socket.emit('depositCreated', {
+      txId,
+      amount: sum,
+      card: process.env.ADMIN_CARD || '4441 1144 0000 0000',
+      expiresAt
+    });
+  });
+
+  socket.on('submitDepositPaid', async ({ txId, userId, userName, amount, imageBase64 }) => {
+    if (!txId || !imageBase64) return;
+    try {
+      const base64Data = imageBase64.replace(/^data:image\/\w+;base64,/, '');
+      const photoBuffer = Buffer.from(base64Data, 'base64');
+
+      if (bot && process.env.ADMIN_ID) {
+        await bot.sendPhoto(
+          process.env.ADMIN_ID,
+          photoBuffer,
+          {
+            caption: `💳 *Оплата заявки #${txId}*\nГравець: ${userName || 'Гравець'} (\`${userId}\`)\nСума: *${amount} ₴*\n📎 Квитанцію прикріплено`,
+            parse_mode: 'Markdown',
+            reply_markup: {
+              inline_keyboard: [[
+                { text: `✅ Зарахувати ${amount} ₴`, callback_data: `depApprove_${txId}` },
+                { text: '❌ Відхилити', callback_data: `depReject_${txId}` }
+              ]]
+            }
+          },
+          { filename: `receipt_${txId}.jpg`, contentType: 'image/jpeg' }
+        );
+      }
+      socket.emit('depositPaidSent');
+    } catch (err) {
+      console.error('Помилка відправки квитанції:', err);
+      socket.emit('depositError', 'Помилка завантаження квитанції. Спробуйте інше фото.');
+    }
+  });
+
+  socket.on('cancelDeposit', async ({ txId }) => {
+    if (!txId || !pool) return;
+    await pool.query("UPDATE transactions SET status = 'cancelled' WHERE id = $1 AND status = 'pending'", [txId]).catch(console.error);
+  });
+
+  socket.on('requestWithdraw', async ({ userId, userName, amount, card }) => {
+    const sum = parseInt(amount, 10);
+    const cleanCard = String(card || '').trim();
+    if (!userId || !pool || sum <= 0 || cleanCard.length < 16) return;
+    const uid = String(userId);
+    const uRes = await pool.query(
+      'UPDATE users SET balance = balance - $1, frozen = frozen + $1 WHERE user_id = $2 AND balance >= $1 RETURNING balance',
+      [sum, uid]
+    );
+    if (!uRes.rowCount) {
+      return socket.emit('withdrawError', 'Недостатньо коштів на балансі!');
+    }
+    const newBalance = uRes.rows[0].balance;
+    io.to('user_' + uid).emit('balanceUpdated', newBalance);
+    const txRes = await pool.query(
+      "INSERT INTO transactions (user_id, type, amount, card, status) VALUES ($1, 'withdraw', $2, $3, 'pending') RETURNING id",
+      [uid, sum, cleanCard]
+    );
+    const txId = txRes.rows[0].id;
+    socket.emit('withdrawCreated', { txId, amount: sum, card: cleanCard });
+
+    if (bot && process.env.ADMIN_ID) {
+      bot.sendMessage(
+        process.env.ADMIN_ID,
+        `💸 *Заявка на виведення #${txId}*\nГравець: ${userName || 'Гравець'} (\`${uid}\`)\nСума: *${sum} ₴* (заморожено)\nКартка: \`${cleanCard}\``,
+        {
+          parse_mode: 'Markdown',
+          reply_markup: {
+            inline_keyboard: [[
+              { text: `✅ Виплачено (Списати ${sum} ₴)`, callback_data: `wdApprove_${txId}` },
+              { text: '❌ Відхилити (Повернути)', callback_data: `wdReject_${txId}` }
+            ]]
+          }
+        }
+      ).catch(console.error);
+    }
+  });
 
