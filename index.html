@@ -647,4 +647,189 @@
       </div>
     </div>
   </div>
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp;
+    let userName = 'Гравець';
+    let userId = localStorage.getItem('trine_uid');
+
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
+      if (u) {
+        userName = (u.first_name + ' ' + (u.last_name || '')).trim();
+        if (u.id) userId = String(u.id);
+      }
+    }
+    if (!userId) {
+      userId = String(Math.floor(100000 + Math.random() * 900000));
+      localStorage.setItem('trine_uid', userId);
+    }
+
+    document.getElementById('headerUserId').textContent = userId;
+
+    function notifyUser(msg) {
+      if (tg && tg.showAlert) tg.showAlert(msg);
+      else alert(msg);
+    }
+
+    function copyUserId() {
+      navigator.clipboard.writeText(userId);
+      notifyUser('Ваш ID скопійовано: ' + userId);
+    }
+
+    const socket = io();
+    let allRooms = { trinka: [], blind: [], blackjack: [] };
+    let currentCat = 'trinka';
+    let currentPage = 1;
+    let balance = 0;
+    let activeTable = null;
+    let isWheelSpinning = false;
+    let currentWheelAngle = 0;
+    let reserveTimerInterval = null;
+
+    socket.emit('authUser', { userId: userId, userName: userName });
+
+    socket.on('balanceUpdated', function(newBal) {
+      balance = Number(newBal);
+      document.getElementById('balanceVal').textContent = balance;
+      document.getElementById('tableBalance').textContent = balance;
+      document.getElementById('withdrawModalBalance').textContent = balance;
+    });
+
+    // Логіка модального вікна Поповнення
+    function openDepositModal() {
+      resetDepositModal();
+      openModal('depositModal');
+    }
+
+    function selectPreset(btn, amount) {
+      document.querySelectorAll('.preset-btn').forEach(function(b) { b.classList.remove('selected'); });
+      btn.classList.add('selected');
+      document.getElementById('depositAmount').value = amount;
+    }
+
+    function createDeposit() {
+      const amount = Number(document.getElementById('depositAmount').value);
+      if (!amount || amount < 100 || amount % 100 !== 0) {
+        return notifyUser('Мінімальна сума: 100 ₴. Сума повинна бути кратною 100 ₴.');
+      }
+      document.getElementById('createDepositBtn').disabled = true;
+      socket.emit('requestDeposit', { userId: userId, userName: userName, amount: amount });
+    }
+
+    socket.on('depositCreated', function(data) {
+      document.getElementById('createDepositBtn').disabled = false;
+      document.getElementById('depositFormStep').style.display = 'none';
+      document.getElementById('depositPaymentStep').style.display = 'block';
+      document.getElementById('payTxId').textContent = data.txId;
+      document.getElementById('payAmountText').textContent = data.amount + ' ₴';
+      document.getElementById('payCardNumber').textContent = data.card;
+      startReserveTimer(15 * 60);
+    });
+
+    function startReserveTimer(secondsLeft) {
+      clearInterval(reserveTimerInterval);
+      let remaining = secondsLeft;
+      const timerEl = document.getElementById('reserveTimer');
+      function tick() {
+        if (remaining <= 0) {
+          clearInterval(reserveTimerInterval);
+          timerEl.textContent = 'Час резерву вичерпано';
+          return;
+        }
+        const m = String(Math.floor(remaining / 60)).padStart(2, '0');
+        const s = String(remaining % 60).padStart(2, '0');
+        timerEl.textContent = m + ':' + s;
+        remaining -= 1;
+      }
+      tick();
+      reserveTimerInterval = setInterval(tick, 1000);
+    }
+
+    function copyDepositCard() {
+      const card = document.getElementById('payCardNumber').textContent;
+      navigator.clipboard.writeText(card.replace(/\s+/g, ''));
+      notifyUser('Номер картки скопійовано!');
+    }
+
+    function resetDepositModal() {
+      clearInterval(reserveTimerInterval);
+      document.getElementById('createDepositBtn').disabled = false;
+      document.getElementById('depositPaymentStep').style.display = 'none';
+      document.getElementById('depositFormStep').style.display = 'block';
+    }
+
+    // Логіка модального вікна Виведення
+    function renderSavedCards() {
+      const select = document.getElementById('savedCardsSelect');
+      const saved = JSON.parse(localStorage.getItem('trine_cards_' + userId) || '[]');
+      select.innerHTML = '<option value="">Вибрати..</option>';
+      saved.forEach(function(c) {
+        const opt = document.createElement('option');
+        opt.value = c;
+        opt.textContent = c;
+        select.appendChild(opt);
+      });
+    }
+
+    function openWithdrawModal() {
+      document.getElementById('withdrawModalBalance').textContent = balance;
+      document.getElementById('createWithdrawBtn').disabled = false;
+      renderSavedCards();
+      openModal('withdrawModal');
+    }
+
+    function formatCardInput(input) {
+      const digits = input.value.replace(/\D/g, '').substring(0, 16);
+      input.value = digits.replace(/(\d{4})(?=\d)/g, '$1 ');
+      if (digits.length > 0) document.getElementById('savedCardsSelect').value = '';
+    }
+
+    function onSelectSavedCard() {
+      if (document.getElementById('savedCardsSelect').value) {
+        document.getElementById('newCardInput').value = '';
+      }
+    }
+
+    function createWithdraw() {
+      const amount = Number(document.getElementById('withdrawAmount').value);
+      const selectedCard = document.getElementById('savedCardsSelect').value;
+      const typedCard = document.getElementById('newCardInput').value;
+      const card = (selectedCard || typedCard).trim();
+      const digitsOnly = card.replace(/\s+/g, '');
+      const splitFrom1000 = document.getElementById('splitCheckbox').checked;
+
+      if (!amount || amount < 100) {
+        return notifyUser('Мінімальна сума виведення: 100 ₴');
+      }
+      if (amount > balance) {
+        return notifyUser('Недостатньо коштів на балансі!');
+      }
+      if (digitsOnly.length < 16) {
+        return notifyUser('Введіть коректний номер картки (16 цифр)!');
+      }
+
+      const formattedCard = digitsOnly.replace(/(\d{4})(?=\d)/g, '$1 ');
+      const saved = JSON.parse(localStorage.getItem('trine_cards_' + userId) || '[]');
+      if (saved.indexOf(formattedCard) === -1) {
+        saved.push(formattedCard);
+        localStorage.setItem('trine_cards_' + userId, JSON.stringify(saved));
+      }
+
+      const cardInfo = splitFrom1000 ? formattedCard + ' (від 1000 грн)' : formattedCard;
+      document.getElementById('createWithdrawBtn').disabled = true;
+      socket.emit('requestWithdraw', { userId: userId, userName: userName, amount: amount, card: cardInfo });
+    }
+
+    socket.on('withdrawCreated', function(data) {
+      document.getElementById('createWithdrawBtn').disabled = false;
+      closeModals();
+      notifyUser('Заявку #' + data.txId + ' на виведення ' + data.amount + ' ₴ створено!');
+    });
+
+    socket.on('withdrawError', function(err) {
+      document.getElementById('createWithdrawBtn').disabled = false;
+      notifyUser(err);
+    });
 
