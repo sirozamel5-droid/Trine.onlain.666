@@ -187,4 +187,122 @@ function calcTrinkaPoints(cards) {
   }
   return maxScore;
 }
+const chatHistory = [{ user: 'Система', text: 'Ласкаво просимо до TrineOnline!' }];
+const liveTables = {};
+const SEATS_ORDER = ['bottom', 'left-bot', 'left-top', 'top', 'right-top', 'right-bot'];
+
+function getOrCreateTable(category, roomId) {
+  const roomMeta = rooms[category] && rooms[category].find(r => r.id === roomId);
+  if (!roomMeta) return null;
+  if (!liveTables[roomId]) {
+    liveTables[roomId] = {
+      roomId: roomId, category: category, roomName: roomMeta.name, minBet: roomMeta.min, maxBet: roomMeta.max,
+      pot: 0, currentBlindBet: roomMeta.min, phase: 'waiting', turnIndex: 0, turnTimer: null, timeLeft: 10,
+      players: [], winner: null
+    };
+  }
+  return liveTables[roomId];
+}
+
+function clearTableTimer(table) {
+  if (table.turnTimer) { clearInterval(table.turnTimer); table.turnTimer = null; }
+}
+
+function startTurnTimer(table) {
+  clearTableTimer(table);
+  table.timeLeft = 10;
+  const activePlayer = table.players[table.turnIndex];
+  if (!activePlayer) return;
+  io.to(table.roomId).emit('turnTimerTick', { activePlayerId: activePlayer.id, timeLeft: table.timeLeft });
+  table.turnTimer = setInterval(() => {
+    table.timeLeft -= 1;
+    io.to(table.roomId).emit('turnTimerTick', { activePlayerId: activePlayer.id, timeLeft: table.timeLeft });
+    if (table.timeLeft <= 0) {
+      clearTableTimer(table);
+      activePlayer.status = 'fold';
+      activePlayer.badge = 'ЧАС ВИЙШОВ';
+      advanceTurnOrFinish(table);
+      broadcastTable(table.roomId);
+    }
+  }, 1000);
+}
+
+function broadcastTable(roomId) {
+  const table = liveTables[roomId];
+  if (!table) return;
+  table.players.forEach((viewer, viewerIdx) => {
+    const mappedPlayers = table.players.map((p, idx) => {
+      const relativeIndex = (idx - viewerIdx + table.players.length) % table.players.length;
+      const isMe = p.id === viewer.id;
+      const canSeeCards = (isMe && !p.isBlind) || table.phase === 'winner';
+      return {
+        id: p.id, name: p.name, seat: SEATS_ORDER[relativeIndex] || 'top', bet: p.bet, status: p.status,
+        isReady: p.isReady, isBlind: p.isBlind, badge: p.badge, avatar: p.avatar, isMe: isMe,
+        cards: canSeeCards ? p.cards : [], points: canSeeCards ? p.points : 0
+      };
+    });
+    const activePlayer = table.players[table.turnIndex];
+    io.to(viewer.id).emit('tableState', {
+      roomId: table.roomId, category: table.category, roomName: table.roomName, minBet: table.minBet, maxBet: table.maxBet,
+      pot: table.pot, blindBet: table.currentBlindBet, openBet: table.currentBlindBet * 2, phase: table.phase,
+      activePlayerId: activePlayer ? activePlayer.id : null, timeLeft: table.timeLeft,
+      svaraEntry: table.svaraEntry || table.minBet * 2, players: mappedPlayers,
+      winner: table.winner ? Object.assign({}, table.winner, { isMe: table.winner.id === viewer.id }) : null
+    });
+  });
+}
+
+function updateRoomPhaseOnJoin(table) {
+  clearTableTimer(table);
+  if (table.players.length < 2) {
+    table.phase = 'waiting';
+    table.pot = 0;
+    table.players.forEach(p => { p.isReady = false; p.status = 'waiting'; p.cards = []; p.badge = ''; });
+  } else if (table.phase === 'waiting') {
+    table.phase = 'ready_check';
+    table.players.forEach(p => { p.isReady = false; p.status = 'not-ready'; p.cards = []; p.badge = ''; });
+  }
+}
+
+function startNewHand(table) {
+  if (table.players.length < 2) return updateRoomPhaseOnJoin(table);
+  const deck = createDeck();
+  table.phase = 'betting';
+  table.currentBlindBet = table.minBet;
+  table.pot = table.minBet * table.players.length;
+  table.turnIndex = 0;
+  table.winner = null;
+  table.players.forEach((p, idx) => {
+    p.bet = table.minBet;
+    p.badge = '';
+    p.isBlind = (table.category === 'blind');
+    p.cards = [deck.pop(), deck.pop(), deck.pop()];
+    p.points = calcTrinkaPoints(p.cards);
+    p.status = idx === 0 ? 'turn' : 'ready';
+  });
+  startTurnTimer(table);
+}
+
+function finishTableRound(table, winner) {
+  clearTableTimer(table);
+  table.phase = 'winner';
+  table.winner = {
+    id: winner.id, name: winner.name, avatar: winner.avatar,
+    amount: Math.floor(table.pot * 0.95), points: winner.points, cards: winner.cards
+  };
+}
+
+function advanceTurnOrFinish(table) {
+  const active = table.players.filter(p => p.status !== 'fold');
+  if (active.length <= 1) return finishTableRound(table, active[0] || table.players[0]);
+  let nextIdx = (table.turnIndex + 1) % table.players.length;
+  while (table.players[nextIdx].status === 'fold') {
+    nextIdx = (nextIdx + 1) % table.players.length;
+  }
+  table.turnIndex = nextIdx;
+  table.players.forEach((p, idx) => {
+    if (p.status !== 'fold') p.status = idx === table.turnIndex ? 'turn' : 'ready';
+  });
+  startTurnTimer(table);
+}
 
