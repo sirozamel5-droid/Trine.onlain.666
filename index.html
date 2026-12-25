@@ -293,4 +293,109 @@
     .chat-messages { height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
     .chat-msg { background: var(--bg-card-inner); padding: 8px 12px; border-radius: 10px; font-size: 13px; }
     .input-field { width: 100%; padding: 11px; border-radius: 12px; background: #262e3d; border: 1px solid var(--border-subtle); color: #fff; }
+    /* Стилі для каси (Поповнення та Виведення) */
+    .cash-subtitle { text-align: center; color: #d1d5db; font-size: 13px; line-height: 1.4; margin-bottom: 16px; }
+    .presets-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .preset-btn {
+      background: #222938; border: 1.5px solid #343e54; color: #fff;
+      padding: 11px; border-radius: 24px; font-size: 15px; font-weight: 700; cursor: pointer; transition: 0.2s;
+    }
+    .preset-btn.selected {
+      border-color: #22c55e; background: rgba(34, 197, 94, 0.16);
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.28);
+    }
+    .cash-label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: #e5e7eb; }
+    .cash-input, .cash-select {
+      width: 100%; background: #2b3344; border: 1px solid #343e54; color: #fff;
+      padding: 12px 14px; border-radius: 12px; font-size: 16px; outline: none; margin-bottom: 14px;
+      user-select: text;
+    }
+    .cash-info-box {
+      border: 1px solid #166534; background: rgba(22, 101, 52, 0.18);
+      border-radius: 12px; padding: 11px; font-size: 13px; color: #d1fae5; margin-bottom: 14px; line-height: 1.4;
+    }
+    .cash-primary-btn {
+      width: 100%; background: #2589f5; color: #fff; border: none;
+      padding: 13px; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; margin-bottom: 12px;
+    }
+    .cash-primary-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .manager-link { display: block; text-align: center; color: #38bdf8; text-decoration: none; font-size: 13px; line-height: 1.4; }
+    .balance-banner {
+      background: #0f1218; padding: 11px; border-radius: 12px; text-align: center;
+      font-weight: 700; font-size: 14px; margin-bottom: 14px; border: 1px solid #343e54;
+    }
+    .divider-or { text-align: center; color: #9ca3af; font-size: 12px; font-weight: 700; margin: 2px 0 10px; }
+    .checkbox-card {
+      display: flex; align-items: flex-start; gap: 10px; background: #222938;
+      padding: 11px; border-radius: 12px; border: 1px solid #343e54; margin-bottom: 14px; cursor: pointer;
+    }
+    .checkbox-card input { width: 18px; height: 18px; margin-top: 2px; accent-color: #2589f5; }
+    .checkbox-title { font-size: 13px; font-weight: 700; }
+    .checkbox-desc { font-size: 11px; color: #9ca3af; margin-top: 3px; }
+
+    /* Стилі другого кроку поповнення (як на скріншотах) */
+    .dep-created-label { font-size: 11px; font-weight: 700; color: #94a3b8; letter-spacing: 0.6px; text-transform: uppercase; }
+    .dep-big-amount { font-size: 28px; font-weight: 900; color: #fff; margin: 2px 0 8px; }
+    .dep-status-pill {
+      background: #1c3d32; color: #4ade80; text-align: center;
+      padding: 6px 12px; border-radius: 12px; font-size: 13px; font-weight: 700; margin-bottom: 12px;
+    }
+    .dep-info-card {
+      background: #222938; border: 1px solid #343e54; border-radius: 14px;
+      padding: 12px 14px; margin-bottom: 10px;
+    }
+    .dep-card-label { font-size: 11px; font-weight: 700; color: #94a3b8; letter-spacing: 0.5px; margin-bottom: 4px; text-transform: uppercase; }
+    .dep-card-value { font-size: 18px; font-weight: 800; color: #fff; letter-spacing: 0.5px; }
+    .dep-copy-btn {
+      width: 100%; background: transparent; border: 1.5px solid #94a3b8; color: #fff;
+      padding: 9px; border-radius: 20px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 10px;
+    }
+    .dep-copy-btn:active { background: rgba(255,255,255,0.08); }
+    .dep-timer-row { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 700; margin: 12px 0 6px; color: #e2e8f0; }
+    .dep-progress-wrap { width: 100%; height: 6px; background: #2b3344; border-radius: 4px; overflow: hidden; margin-bottom: 14px; }
+    .dep-progress-bar { width: 100%; height: 100%; background: #22c55e; transition: width 1s linear; }
+    .dep-file-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+    .dep-file-btn {
+      background: #fff; color: #0f172a; border: none; padding: 7px 14px;
+      border-radius: 18px; font-size: 13px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+    }
+    .dep-file-name { font-size: 13px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dep-paid-btn {
+      width: 100%; background: #164e78; border: 1px solid #2589f5; color: #fff;
+      padding: 13px; border-radius: 24px; font-size: 15px; font-weight: 800; cursor: pointer; margin-top: 6px;
+    }
+    .dep-paid-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .dep-cancel-btn {
+      width: 100%; background: transparent; border: 1.5px solid #94a3b8; color: #fff;
+      padding: 12px; border-radius: 24px; font-size: 14px; font-weight: 800; cursor: pointer; margin-top: 10px;
+    }
+    .bottom-toast {
+      position: fixed; bottom: 16px; left: 16px; right: 16px;
+      background: #22c55e; color: #fff; padding: 14px 18px; border-radius: 12px;
+      font-size: 15px; font-weight: 700; z-index: 9999; display: none;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    }
+
+    .wheel-wrap { position: relative; width: 240px; height: 240px; margin: 14px auto; }
+    .wheel-pointer {
+      position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+      width: 0; height: 0; border-left: 12px solid transparent; border-right: 12px solid transparent;
+      border-top: 22px solid #38bdf8; z-index: 10;
+    }
+    .wheel-disk {
+      width: 100%; height: 100%; border-radius: 50%; border: 6px solid #2563eb;
+      background: conic-gradient(
+        #eab308 0deg 45deg, #f97316 45deg 90deg, #06b6d4 90deg 135deg, #ec4899 135deg 180deg,
+        #6366f1 180deg 225deg, #10b981 225deg 270deg, #64748b 270deg 315deg, #ef4444 315deg 360deg
+      );
+      transition: transform 4s cubic-bezier(0.15, 0.85, 0.25, 1);
+      position: relative; display: flex; align-items: center; justify-content: center;
+    }
+    .wheel-center-dot { width: 34px; height: 34px; border-radius: 50%; background: #0f172a; border: 3px solid #94a3b8; z-index: 5; }
+    .wheel-labels span { position: absolute; font-weight: 900; font-size: 13px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
+    .bet-chips { display: flex; justify-content: center; gap: 6px; margin-top: 14px; flex-wrap: wrap; }
+    .chip-btn { padding: 8px 12px; border-radius: 20px; border: 1px solid #334155; background: #1e293b; color: #fff; font-weight: 800; font-size: 12px; cursor: pointer; }
+    .chip-btn:hover { border-color: var(--gold-bright); }
+  </style>
+</head>
 
