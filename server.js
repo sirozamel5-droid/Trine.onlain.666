@@ -113,4 +113,78 @@ if (process.env.BOT_TOKEN) {
     bot.answerCallbackQuery(query.id);
   });
 }
+app.use(express.static(__dirname));
+app.use((req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+
+const rooms = {
+  trinka: [
+    { id: 't1', name: 'Пітьорік', suit: '❤️', players: 0, maxPlayers: 6, min: 5, max: 50 },
+    { id: 't2', name: 'Двацуня', suit: '♦️', players: 0, maxPlayers: 6, min: 20, max: 200 },
+    { id: 't3', name: 'Школота', suit: '♠️', players: 0, maxPlayers: 6, min: 2, max: 20 },
+    { id: 't4', name: 'Пітьорік 2', suit: '♠️', players: 0, maxPlayers: 6, min: 5, max: 50 },
+    { id: 't5', name: 'Чірік', suit: '♠️', players: 0, maxPlayers: 6, min: 10, max: 100 },
+    { id: 't6', name: 'Мажорка', suit: '♦️', players: 0, maxPlayers: 6, min: 50, max: 500 },
+    { id: 't7', name: 'Леська', suit: '♠️', players: 0, maxPlayers: 6, min: 200, max: 2000 },
+    { id: 't8', name: 'Сало', suit: '♠️', players: 0, maxPlayers: 6, min: 500, max: 5000 },
+    { id: 't9', name: 'Сотня', suit: '♠️', players: 0, maxPlayers: 6, min: 100, max: 1000 }
+  ],
+  blind: [
+    { id: 'b1', name: 'Пітьорік', suit: '👁️', players: 0, maxPlayers: 6, min: 5, max: 50 },
+    { id: 'b2', name: 'Чірік', suit: '👁️', players: 0, maxPlayers: 6, min: 10, max: 100 },
+    { id: 'b3', name: 'Мажорка', suit: '👁️', players: 0, maxPlayers: 6, min: 50, max: 500 },
+    { id: 'b4', name: 'Двацуня', suit: '👁️', players: 0, maxPlayers: 6, min: 20, max: 200 },
+    { id: 'b5', name: 'Леська', suit: '👁️', players: 0, maxPlayers: 6, min: 200, max: 2000 },
+    { id: 'b6', name: 'Школота', suit: '👁️', players: 0, maxPlayers: 6, min: 2, max: 20 }
+  ],
+  blackjack: [
+    { id: 'bj1', name: "BJ П'ятірка", suit: '🃏', players: 0, maxPlayers: 6, min: 5, max: 200 },
+    { id: 'bj2', name: 'BJ VIP', suit: '🃏', players: 0, maxPlayers: 6, min: 500, max: 5000 },
+    { id: 'bj3', name: 'BJ Десятка', suit: '🃏', players: 0, maxPlayers: 6, min: 10, max: 1000 },
+    { id: 'bj4', name: 'BJ Двадцятка', suit: '🃏', players: 0, maxPlayers: 6, min: 20, max: 800 },
+    { id: 'bj5', name: 'BJ Мажорка', suit: '🃏', players: 0, maxPlayers: 6, min: 50, max: 1500 },
+    { id: 'bj6', name: 'BJ Сотня', suit: '🃏', players: 0, maxPlayers: 6, min: 100, max: 2000 }
+  ]
+};
+
+const SUITS = ['♣', '♦', '♥', '♠'];
+const RANKS = [
+  { r: '6', v: 6 }, { r: '7', v: 7 }, { r: '8', v: 8 }, { r: '9', v: 9 },
+  { r: '10', v: 10 }, { r: 'J', v: 10 }, { r: 'Q', v: 10 }, { r: 'K', v: 10 }, { r: 'A', v: 11 }
+];
+
+function createDeck() {
+  const deck = [];
+  for (const s of SUITS) {
+    for (const rank of RANKS) {
+      deck.push({ rank: rank.r, suit: s, val: rank.v });
+    }
+  }
+  return deck.sort(() => Math.random() - 0.5);
+}
+
+function calcTrinkaPoints(cards) {
+  if (!cards || cards.length < 3) return 0;
+  const hasJoker = cards.some(c => c.rank === '6' && c.suit === '♣');
+  const nonJokers = cards.filter(c => !(c.rank === '6' && c.suit === '♣'));
+  if (hasJoker) {
+    const c1 = nonJokers[0];
+    const c2 = nonJokers[1];
+    if (c1.rank === 'A' && c2.rank === 'A') return 41;
+    if (c1.rank === c2.rank) return c1.rank === '6' ? 36 : 30;
+    return c1.suit === c2.suit ? c1.val + c2.val + 11 : Math.max(c1.val, c2.val) + 11;
+  }
+  if (cards[0].rank === cards[1].rank && cards[1].rank === cards[2].rank) {
+    return cards[0].rank === 'A' ? 33 : (cards[0].rank === '6' ? 36 : 30);
+  }
+  if (cards.filter(c => c.rank === 'A').length === 2) return 22;
+  let maxScore = 0;
+  for (const s of SUITS) {
+    let score = 0;
+    for (const c of cards) {
+      if (c.suit === s) score += c.val;
+    }
+    if (score > maxScore) maxScore = score;
+  }
+  return maxScore;
+}
 
