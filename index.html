@@ -832,4 +832,95 @@
       document.getElementById('createWithdrawBtn').disabled = false;
       notifyUser(err);
     });
+    socket.on('initData', function(data) {
+      allRooms = data.rooms;
+      document.getElementById('onlineCount').textContent = data.online + ' онлайн';
+      renderRooms();
+      document.getElementById('chatBox').innerHTML = '';
+      data.chatHistory.forEach(appendChat);
+    });
+
+    socket.on('updateRooms', function(rooms) { allRooms = rooms; renderRooms(); });
+    socket.on('newChatMessage', appendChat);
+
+    function appendChat(entry) {
+      const box = document.getElementById('chatBox');
+      const div = document.createElement('div');
+      div.className = 'chat-msg';
+      div.innerHTML = '<b>' + entry.user + ':</b> ' + entry.text;
+      box.appendChild(div);
+      while (box.children.length > 40) {
+        box.removeChild(box.firstElementChild);
+      }
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendChat() {
+      const input = document.getElementById('chatInput');
+      if (!input.value.trim()) return;
+      socket.emit('chatMessage', { user: userName, text: input.value.trim() });
+      input.value = '';
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModals() { document.querySelectorAll('.modal-overlay').forEach(function(m) { m.classList.remove('open'); }); }
+
+    function spinWheelWithBet(bet) {
+      if (isWheelSpinning) return;
+      if (balance < bet) return notifyUser('Недостатньо коштів на балансі!');
+      isWheelSpinning = true;
+      document.getElementById('wheelStatusText').textContent = 'Крутимо...';
+      socket.emit('spinWheel', { userId: userId, bet: bet });
+    }
+
+    socket.on('wheelError', function(err) {
+      isWheelSpinning = false;
+      document.getElementById('wheelStatusText').textContent = err;
+    });
+
+    socket.on('wheelResult', function(res) {
+      currentWheelAngle += res.rotation;
+      const disk = document.getElementById('wheelDisk');
+      disk.style.transform = 'rotate(' + currentWheelAngle + 'deg)';
+      setTimeout(function() {
+        isWheelSpinning = false;
+        document.getElementById('wheelStatusText').textContent = 'Випало 0X — виграш 0 ₴';
+      }, 4100);
+    });
+
+    function switchCategory(cat, el) {
+      currentCat = cat; currentPage = 1;
+      document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+      el.classList.add('active');
+      renderRooms();
+    }
+    function changePage(p) { currentPage = p; renderRooms(); }
+
+    function renderRooms() {
+      const list = allRooms[currentCat] || [];
+      const perPage = 6;
+      const totalPages = Math.ceil(list.length / perPage);
+      document.getElementById('pagination').style.display = totalPages > 1 ? 'flex' : 'none';
+      document.getElementById('p1').classList.toggle('active', currentPage === 1);
+      document.getElementById('p2').classList.toggle('active', currentPage === 2);
+      const slice = list.slice((currentPage - 1) * perPage, currentPage * perPage);
+      document.getElementById('roomsGrid').innerHTML = slice.map(function(r) {
+        return '<div class="room-card">' +
+          '<div class="room-title">' + r.name + ' ' + r.suit + '</div>' +
+          '<div class="room-players">👥 ' + r.players + '/' + r.maxPlayers + '</div>' +
+          '<div class="room-limits">' +
+            '<div><span class="limit-label">min:</span><span class="limit-val">🪙 ' + r.min + ' ₴</span></div>' +
+            '<div><span class="limit-label">max:</span><span class="limit-val">🪙 ' + r.max + ' ₴</span></div>' +
+          '</div>' +
+          '<button class="btn-enter" onclick="enterRoom(\'' + r.id + '\', ' + r.min + ')">УВІЙТИ</button>' +
+        '</div>';
+      }).join('');
+    }
+    function enterRoom(roomId, minBet) {
+      if (balance < minBet) return notifyUser('Мінімальний вхід: ' + minBet + ' ₴. Натисніть «Поповнити».');
+      socket.emit('changeBalance', { userId: userId, delta: -minBet });
+      socket.emit('joinRoom', { category: currentCat, roomId: roomId, userName: userName, userId: userId });
+      document.getElementById('lobbyScreen').style.display = 'none';
+      document.getElementById('gameScreen').classList.add('active');
+    }
 
