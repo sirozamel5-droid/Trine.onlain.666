@@ -524,4 +524,80 @@
       <button class="svara-btn" style="margin-top:0;" onclick="requestNextRound()">НАСТУПНА РОЗДАЧА</button>
     </div>
   </div>
+  <div class="modal-overlay" id="wheelModal">
+    <div class="modal" style="text-align:center;">
+      <div class="modal-head"><h3>Колесо фортуни</h3><button class="close-btn" onclick="closeModals()">✕</button></div>
+      <p style="font-size:12px; color:#cbd5e1;" id="wheelStatusText">Ласкаво просимо до колеса фортуни! Оберіть ставку, щоб крутити колесо.</p>
+      <div class="wheel-wrap">
+        <div class="wheel-pointer"></div>
+        <div class="wheel-disk" id="wheelDisk">
+          <div class="wheel-center-dot"></div>
+          <div class="wheel-labels">
+            <span style="top:18px; left:112px;">X4</span>
+            <span style="top:46px; right:42px;">X0</span>
+            <span style="top:110px; right:18px;">X2</span>
+            <span style="bottom:46px; right:42px;">X4</span>
+            <span style="bottom:18px; left:112px;">X6</span>
+            <span style="bottom:46px; left:42px;">X8</span>
+            <span style="top:110px; left:18px;">0X</span>
+            <span style="top:46px; left:42px;">X2</span>
+          </div>
+        </div>
+      </div>
+      <div class="bet-chips">
+        <button class="chip-btn" onclick="spinWheelWithBet(5)">5 ₴</button>
+        <button class="chip-btn" onclick="spinWheelWithBet(10)">10 ₴</button>
+        <button class="chip-btn" onclick="spinWheelWithBet(20)">20 ₴</button>
+        <button class="chip-btn" onclick="spinWheelWithBet(50)">50 ₴</button>
+        <button class="chip-btn" onclick="spinWheelWithBet(100)">100 ₴</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНЕ ВІКНО: ПОПОВНЕННЯ РАХУНКУ -->
+  <div class="modal-overlay" id="depositModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Поповнення рахунку</h3>
+        <button class="close-btn" onclick="closeModals()">✕</button>
+      </div>
+
+      <div id="depositFormStep">
+        <p class="cash-subtitle">Оберіть суму поповнення, створіть заявку і отримаєте картку для оплати з таймером резерву.</p>
+
+        <div class="presets-grid">
+          <button class="preset-btn selected" onclick="selectPreset(this, 100)">100 ₴</button>
+          <button class="preset-btn" onclick="selectPreset(this, 200)">200 ₴</button>
+          <button class="preset-btn" onclick="selectPreset(this, 300)">300 ₴</button>
+          <button class="preset-btn" onclick="selectPreset(this, 500)">500 ₴</button>
+          <button class="preset-btn" onclick="selectPreset(this, 1000)">1000 ₴</button>
+          <button class="preset-btn" onclick="selectPreset(this, 2000)">2000 ₴</button>
+        </div>
+
+        <label class="cash-label" for="depositAmount">Сума поповнення</label>
+        <input type="number" id="depositAmount" class="cash-input" value="100" step="100" min="100" />
+
+        <div class="cash-info-box">
+          Мінімальна сума: <strong>100 ₴</strong>. Сума повинна бути кратною <strong>100 ₴</strong>.
+        </div>
+
+        <button class="cash-primary-btn" id="createDepositBtn" onclick="createDeposit()">Створити заявку на поповнення</button>
+
+        <a href="https://t.me" target="_blank" class="manager-link">
+          Поповнити криптою через менеджера<br>@trinka_1
+        </a>
+      </div>
+
+      <div id="depositPaymentStep" style="display:none;">
+        <p class="cash-subtitle">Перекажіть точну суму на вказану картку протягом часу резерву:</p>
+        <div class="payment-card-box">
+          <div style="color:#9ca3af; font-size:12px;">Заявка #<span id="payTxId">0</span> • Сума до сплати: <strong id="payAmountText" style="color:#fff;"></strong></div>
+          <div class="card-number-display" id="payCardNumber" onclick="copyDepositCard()">0000 0000 0000 0000</div>
+          <div style="font-size:12px; color:#38bdf8;">Натисніть на номер картки, щоб скопіювати</div>
+          <div class="reserve-timer" id="reserveTimer">15:00</div>
+        </div>
+        <button class="cash-primary-btn" onclick="resetDepositModal()">Зрозуміло / Нова заявка</button>
+      </div>
+    </div>
+  </div>
 
