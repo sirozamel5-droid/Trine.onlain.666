@@ -434,4 +434,94 @@
       <span>➔</span>
     </div>
   </div>
+  <div id="gameScreen">
+   <div class="table-topbar">
+      <button class="circle-icon-btn" onclick="exitTable()">←</button>
+      <div class="balance-pill">
+        <div class="coin-icon">₴</div>
+        <div class="bal-text"><span class="bal-label">БАЛАНС</span><span class="bal-num" id="tableBalance">0</span></div>
+      </div>
+      <div class="turn-timer-pill" id="turnTimerPill">
+        <span>🕒</span>
+        <span id="turnOwnerText" style="color:#38bdf8;">Чиєсь</span>:
+        <span id="turnSecondsText" style="color:var(--gold-bright);">10</span>с
+      </div>
+      <button class="circle-icon-btn" onclick="openModal('chatModal')">💬</button>
+    </div>
+
+    <div class="table-arena">
+      <div class="table-inner-line"></div>
+      <div id="seatsContainer"></div>
+
+      <div class="waiting-box" id="centerWaitingBox">
+        <div class="waiting-label" id="waitingLabelText">Чекаємо на гравців...</div>
+        <button class="ready-big-btn" id="btnPlayerReady" style="display:none;" onclick="sendReady()">ГОТОВО</button>
+      </div>
+
+      <div class="center-box" id="centerPotBox" style="display:none;">
+        <div class="center-label">ЗАГАЛЬНИЙ БАНК</div>
+        <div class="center-pot-val"><span id="potAmount">0</span> ₴</div>
+        <div class="center-comm">Комісія: 5%</div>
+      </div>
+
+      <div class="center-box" id="centerSvaraBox" style="display:none;">
+        <div class="center-label" style="font-size:14px;">СВАРА</div>
+        <div style="font-size:12px; color:#e2e8f0; margin-top:4px;">Вхід у свару: <b id="svaraEntryVal">0</b> ₴</div>
+        <button class="svara-btn" onclick="acceptSvara()">⚡ ГОТОВИЙ</button>
+      </div>
+
+      <div class="winner-stack" id="centerWinnerBox">
+        <div class="winner-box">
+          <div class="center-label">ПЕРЕМОЖЕЦЬ</div>
+          <div style="font-size:24px; font-weight:900; margin:2px 0;"><span id="winAmountText">0</span> ₴</div>
+          <div style="width:42px; height:42px; border-radius:50%; border:2px solid var(--gold); margin:4px auto; display:flex; align-items:center; justify-content:center; font-size:20px; background:#1e293b;" id="winAvatar">😎</div>
+          <div class="seat-name" style="margin:0 auto;" id="winName">Гравець</div>
+        </div>
+        <div class="winner-box">
+          <div class="center-label">КАРТИ ПЕРЕМОЖЦЯ</div>
+          <div style="font-size:22px; font-weight:900;" id="winPoints">21</div>
+          <div class="winner-cards-row" id="winnerCardsFan"></div>
+          <div class="win-prize-pill">+<span id="winPrizeBadge">0</span> ₴</div>
+        </div>
+      </div>
+
+      <div class="my-hand-area" id="myHandArea" style="display:none;">
+        <div class="cards-fan" id="myCardsFan"></div>
+        <div class="points-badge" id="myPointsBadge">0</div>
+      </div>
+    </div>
+
+    <div class="action-bar" id="bettingActions" style="display:none;">
+      <button class="act-btn" onclick="sendAction('fold')">
+        <span class="act-icon" style="color:#94a3b8;">✕</span>
+        <span class="act-title">Пас</span>
+        <span class="act-sub">&nbsp;</span>
+      </button>
+      <button class="act-btn blind-btn" id="btnBlindAction" onclick="sendAction('blind_bet')">
+        <span class="act-icon">🕶️</span>
+        <span class="act-title">Темна</span>
+        <span class="act-sub" id="btnBlindVal">+20 ₴</span>
+      </button>
+      <button class="act-btn" id="btnLookAction" onclick="sendAction('look')">
+        <span class="act-icon" style="color:#38bdf8;">👁️</span>
+        <span class="act-title">Дивлюсь</span>
+        <span class="act-sub" id="btnLookVal">+40 ₴</span>
+      </button>
+      <button class="act-btn rekom" onclick="sendAction('raise')">
+        <span class="rekom-tag">РЕКОМ.</span>
+        <span class="act-icon" style="color:#facc15;">⚡</span>
+        <span class="act-title">Підвищую</span>
+        <span class="act-sub" id="btnRaiseVal">+40 ₴</span>
+      </button>
+      <button class="act-btn call-btn" id="btnCallAction" onclick="sendAction('call')">
+        <span class="act-icon" style="color:#4ade80;">✓</span>
+        <span class="act-title">Підтримую</span>
+        <span class="act-sub" id="btnCallVal">+40 ₴</span>
+      </button>
+    </div>
+
+    <div id="nextRoundBar" style="display:none; z-index:20;">
+      <button class="svara-btn" style="margin-top:0;" onclick="requestNextRound()">НАСТУПНА РОЗДАЧА</button>
+    </div>
+  </div>
 
