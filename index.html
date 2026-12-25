@@ -365,4 +365,73 @@
     .chip-btn:hover { border-color: var(--gold-bright); }
   </style>
 </head>
+<body>
+  <div id="lobbyScreen">
+    <header class="header">
+      <div class="logo"><span style="font-size:26px;">🃏</span><div>TRINE<span>ONLINE</span></div></div>
+      <div class="header-actions">
+        <div class="pill-btn">Баланс: <b id="balanceVal">0</b> ₴</div>
+        <div class="header-cash-row">
+          <div class="pill-btn deposit" onclick="openDepositModal()">💳 Поповнити</div>
+          <div class="pill-btn withdraw" onclick="openWithdrawModal()">💸 Вивести</div>
+        </div>
+        <div class="id-badge" onclick="copyUserId()">ID: <span id="headerUserId">...</span> 📋</div>
+      </div>
+      <div class="avatar">😎</div>
+    </header>
+    <div class="ticker">
+      <div class="win-card">
+        <div class="win-top"><span class="badge-game">Trinka</span><span class="badge-mult">X7.6</span></div>
+        <div class="win-user">Бойко Назар</div>
+        <div class="win-bottom"><span>🕒 13сек тому</span><span class="win-amount">+38 ₴</span></div>
+      </div>
+      <div class="win-card">
+        <div class="win-top"><span class="badge-game">Trinka</span><span class="badge-mult">X4.4</span></div>
+        <div class="win-user">Vlad</div>
+        <div class="win-bottom"><span>🕒 3сек тому</span><span class="win-amount">+66 ₴</span></div>
+      </div>
+    </div>
+    <section class="section">
+      <div class="section-title"><span>🏆 Прогрес VIP ›</span></div>
+      <div class="vip-card">
+        <div class="vip-row">
+          <div style="font-size:30px; color:#f59e0b;">☆</div>
+          <div class="vip-progress-wrap">
+            <div class="vip-labels"><span>Ваш оборот</span><span>4,17% ⓘ</span></div>
+            <div class="progress-bar"><div class="progress-fill"></div></div>
+            <div class="vip-sub"><span>Без рівня</span><span>Bronze</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="rooms-header">
+        <h2>ПУБЛІЧНІ КІМНАТИ</h2>
+        <button class="wheel-btn" onclick="openModal('wheelModal')">
+          <div class="wheel-mini"></div>
+          <div>Крутити<br>колесо</div>
+        </button>
+      </div>
+      <div class="tabs">
+        <div class="tab active" onclick="switchCategory('trinka', this)">♥️ Trinka</div>
+        <div class="tab" onclick="switchCategory('blind', this)">🃏 Trinka (Сліпий)</div>
+        <div class="tab" onclick="switchCategory('blackjack', this)">🂡 Blackjack</div>
+      </div>
+      <div class="rooms-grid" id="roomsGrid"></div>
+      <div class="pagination" id="pagination">
+        <button class="page-btn" onclick="changePage(1)">&lt;</button>
+        <button class="page-btn active" id="p1" onclick="changePage(1)">1</button>
+        <button class="page-btn" id="p2" onclick="changePage(2)">2</button>
+        <button class="page-btn" onclick="changePage(2)">&gt;</button>
+      </div>
+    </section>
+
+    <div class="chat-bar" onclick="openModal('chatModal')">
+      <div style="display:flex; align-items:center; gap:10px; font-weight:700; font-size:14px;">
+        <span>💬</span> Чат <span id="onlineCount" style="color:#4ade80;">1 онлайн</span>
+      </div>
+      <span>➔</span>
+    </div>
+  </div>
 
