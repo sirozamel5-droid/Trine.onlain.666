@@ -231,4 +231,170 @@ function startTurnTimer(table) {
     }
   }, 1000);
 }
+function broadcastTable(roomId) {
+  const table = liveTables[roomId];
+  if (!table) return;
+  table.players.forEach((viewer, viewerIdx) => {
+    const mappedPlayers = table.players.map((p, idx) => {
+      const relativeIndex = (idx - viewerIdx + table.players.length) % table.players.length;
+      const isMe = p.id === viewer.id;
+      const canSeeCards = (isMe && !p.isBlind) || table.phase === 'winner';
+      return {
+        id: p.id, name: p.name, seat: SEATS_ORDER[relativeIndex] || 'top',
+        bet: p.bet, status: p.status, isReady: p.isReady, isBlind: p.isBlind,
+        badge: p.badge, avatar: p.avatar, isMe: isMe,
+        cards: canSeeCards ? p.cards : [], points: canSeeCards ? p.points : 0
+      };
+    });
+    const activePlayer = table.players[table.turnIndex];
+    io.to(viewer.id).emit('tableState', {
+      roomId: table.roomId, category: table.category, roomName: table.roomName,
+      minBet: table.minBet, maxBet: table.maxBet, pot: table.pot,
+      blindBet: table.currentBlindBet, openBet: table.currentBlindBet * 2,
+      phase: table.phase, activePlayerId: activePlayer ? activePlayer.id : null,
+      timeLeft: table.timeLeft, svaraEntry: table.svaraEntry || table.minBet * 2,
+      players: mappedPlayers,
+      winner: table.winner ? Object.assign({}, table.winner, { isMe: table.winner.id === viewer.id }) : null
+    });
+  });
+}
+
+function updateRoomPhaseOnJoin(table) {
+  clearTableTimer(table);
+  if (table.players.length < 2) {
+    table.phase = 'waiting';
+    table.pot = 0;
+    table.players.forEach(p => { p.isReady = false; p.status = 'waiting'; p.cards = []; p.badge = ''; });
+  } else if (table.phase === 'waiting') {
+    table.phase = 'ready_check';
+    table.players.forEach(p => { p.isReady = false; p.status = 'not-ready'; p.cards = []; p.badge = ''; });
+  }
+}
+
+function startNewHand(table) {
+  if (table.players.length < 2) return updateRoomPhaseOnJoin(table);
+  const deck = createDeck();
+  table.phase = 'betting';
+  table.currentBlindBet = table.minBet;
+  table.pot = table.minBet * table.players.length;
+  table.turnIndex = 0;
+  table.winner = null;
+  table.players.forEach((p, idx) => {
+    p.bet = table.minBet;
+    p.badge = '';
+    p.isBlind = (table.category === 'blind');
+    p.cards = [deck.pop(), deck.pop(), deck.pop()];
+    p.points = calcTrinkaPoints(p.cards);
+    p.status = idx === 0 ? 'turn' : 'ready';
+  });
+  startTurnTimer(table);
+}
+
+function finishTableRound(table, winner) {
+  clearTableTimer(table);
+  table.phase = 'winner';
+  table.winner = {
+    id: winner.id, name: winner.name, avatar: winner.avatar,
+    amount: Math.floor(table.pot * 0.95), points: winner.points, cards: winner.cards
+  };
+}
+
+function advanceTurnOrFinish(table) {
+  const active = table.players.filter(p => p.status !== 'fold');
+  if (active.length <= 1) return finishTableRound(table, active[0] || table.players[0]);
+  let nextIdx = (table.turnIndex + 1) % table.players.length;
+  while (table.players[nextIdx].status === 'fold') {
+    nextIdx = (nextIdx + 1) % table.players.length;
+  }
+  table.turnIndex = nextIdx;
+  table.players.forEach((p, idx) => {
+    if (p.status !== 'fold') p.status = idx === table.turnIndex ? 'turn' : 'ready';
+  });
+  startTurnTimer(table);
+}
+
+io.on('connection', (socket) => {
+  socket.emit('initData', { rooms: rooms, chatHistory: chatHistory, online: io.engine.clientsCount });
+
+  socket.on('authUser', async ({ userId, userName }) => {
+    if (!userId) return;
+    const uid = String(userId);
+    socket.join('user_' + uid);
+    if (!pool) return socket.emit('balanceUpdated', 0);
+    const res = await pool.query(
+      'INSERT INTO users (user_id, name, balance, frozen) VALUES ($1, $2, 0, 0) ON CONFLICT (user_id) DO UPDATE SET name = $2 RETURNING balance',
+      [uid, userName || 'Гравець']
+    );
+    socket.emit('balanceUpdated', res.rows[0].balance);
+  });
+
+  socket.on('requestDeposit', async ({ userId, userName, amount }) => {
+    const sum = parseInt(amount, 10);
+    if (!userId || !pool || sum < 100 || sum % 100 !== 0) return;
+    const uid = String(userId);
+    const txRes = await pool.query(
+      "INSERT INTO transactions (user_id, type, amount, status) VALUES ($1, 'deposit', $2, 'pending') RETURNING id",
+      [uid, sum]
+    );
+    const txId = txRes.rows[0].id;
+    socket.emit('depositCreated', { txId, amount: sum, card: process.env.ADMIN_CARD || '4441 1144 0000 0000' });
+
+    if (bot && process.env.ADMIN_ID) {
+      bot.sendMessage(
+        process.env.ADMIN_ID,
+        `💳 *Заявка на поповнення #${txId}*\nГравець: ${userName || 'Гравець'} (\`${uid}\`)\nСума: *${sum} ₴*`,
+        {
+          parse_mode: 'Markdown',
+          reply_markup: {
+            inline_keyboard: [[
+              { text: `✅ Зарахувати ${sum} ₴`, callback_data: `depApprove_${txId}` },
+              { text: '❌ Відхилити', callback_data: `depReject_${txId}` }
+            ]]
+          }
+        }
+      ).catch(console.error);
+    }
+  });
+
+  socket.on('requestWithdraw', async ({ userId, userName, amount, card }) => {
+    const sum = parseInt(amount, 10);
+    const cleanCard = String(card || '').trim();
+    if (!userId || !pool || sum <= 0 || cleanCard.length < 16) return;
+    const uid = String(userId);
+
+    const uRes = await pool.query(
+      'UPDATE users SET balance = balance - $1, frozen = frozen + $1 WHERE user_id = $2 AND balance >= $1 RETURNING balance',
+      [sum, uid]
+    );
+
+    if (!uRes.rowCount) {
+      return socket.emit('withdrawError', 'Недостатньо коштів на балансі!');
+    }
+
+    const newBalance = uRes.rows[0].balance;
+    io.to('user_' + uid).emit('balanceUpdated', newBalance);
+
+    const txRes = await pool.query(
+      "INSERT INTO transactions (user_id, type, amount, card, status) VALUES ($1, 'withdraw', $2, $3, 'pending') RETURNING id",
+      [uid, sum, cleanCard]
+    );
+    const txId = txRes.rows[0].id;
+    socket.emit('withdrawCreated', { txId, amount: sum, card: cleanCard });
+
+    if (bot && process.env.ADMIN_ID) {
+      bot.sendMessage(
+        process.env.ADMIN_ID,
+        `💸 *Заявка на виведення #${txId}*\nГравець: ${userName || 'Гравець'} (\`${uid}\`)\nСума: *${sum} ₴* (заморожено)\nКартка: \`${cleanCard}\``,
+        {
+          parse_mode: 'Markdown',
+          reply_markup: {
+            inline_keyboard: [[
+              { text: `✅ Виплачено (Списати ${sum} ₴)`, callback_data: `wdApprove_${txId}` },
+              { text: '❌ Відхилити (Повернути)', callback_data: `wdReject_${txId}` }
+            ]]
+          }
+        }
+      ).catch(console.error);
+    }
+  });
 
