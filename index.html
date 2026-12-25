@@ -767,5 +767,149 @@
       document.getElementById('tableBalance').textContent = balance;
       document.getElementById('withdrawModalBalance').textContent = balance;
     });
+    // Логіка модального вікна Поповнення
+    function openDepositModal() {
+      if (!currentDepositTxId) {
+        resetDepositModal();
+      }
+      openModal('depositModal');
+    }
+
+    function selectPreset(btn, amount) {
+      document.querySelectorAll('.preset-btn').forEach(function(b) { b.classList.remove('selected'); });
+      btn.classList.add('selected');
+      document.getElementById('depositAmount').value = amount;
+    }
+
+    function createDeposit() {
+      const amount = Number(document.getElementById('depositAmount').value);
+      if (!amount || amount < 100 || amount % 100 !== 0) {
+        return notifyUser('Мінімальна сума: 100 ₴. Сума повинна бути кратною 100 ₴.');
+      }
+      document.getElementById('createDepositBtn').disabled = true;
+      socket.emit('requestDeposit', { userId: userId, userName: userName, amount: amount });
+    }
+
+    function formatReserveDeadline(seconds) {
+      const d = new Date(Date.now() + seconds * 1000);
+      const pad = function(n) { return String(n).padStart(2, '0'); };
+      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' +
+             pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+    }
+
+    socket.on('depositCreated', function(data) {
+      document.getElementById('createDepositBtn').disabled = false;
+      currentDepositTxId = data.txId;
+      currentDepositAmount = data.amount;
+
+      document.getElementById('depositFormStep').style.display = 'none';
+      document.getElementById('depositPaymentStep').style.display = 'block';
+      document.getElementById('payTxId').textContent = data.txId;
+      document.getElementById('payAmountText').textContent = data.amount + ' ₴';
+      document.getElementById('payCardNumber').textContent = data.card;
+      document.getElementById('payReserveUntil').textContent = formatReserveDeadline(5 * 60);
+
+      document.getElementById('receiptFileInput').value = '';
+      document.getElementById('receiptFileName').textContent = 'Файл не вибрано';
+      document.getElementById('confirmPaidBtn').disabled = false;
+
+      startReserveTimer(5 * 60);
+    });
+
+    function startReserveTimer(totalSeconds) {
+      clearInterval(reserveTimerInterval);
+      let remaining = totalSeconds;
+      const timerEl = document.getElementById('reserveTimer');
+      const barEl = document.getElementById('reserveProgressBar');
+
+      function tick() {
+        if (remaining <= 0) {
+          clearInterval(reserveTimerInterval);
+          cancelDepositOrder(true);
+          return;
+        }
+        const m = String(Math.floor(remaining / 60)).padStart(2, '0');
+        const s = String(remaining % 60).padStart(2, '0');
+        timerEl.textContent = m + ':' + s;
+        barEl.style.width = ((remaining / totalSeconds) * 100) + '%';
+        remaining -= 1;
+      }
+      tick();
+      reserveTimerInterval = setInterval(tick, 1000);
+    }
+
+    function copyDepositCard() {
+      const card = document.getElementById('payCardNumber').textContent;
+      navigator.clipboard.writeText(card.replace(/\s+/g, ''));
+      showBottomToast('Номер картки скопійовано!');
+    }
+
+    function onReceiptSelected(input) {
+      const nameEl = document.getElementById('receiptFileName');
+      if (input.files && input.files[0]) {
+        nameEl.textContent = input.files[0].name;
+      } else {
+        nameEl.textContent = 'Файл не вибрано';
+      }
+    }
+
+    function confirmDepositPaid() {
+      const fileInput = document.getElementById('receiptFileInput');
+      if (!fileInput.files || !fileInput.files[0]) {
+        return notifyUser("Обов'язково додайте квитанцію до оплати!");
+      }
+
+      const file = fileInput.files[0];
+      const btn = document.getElementById('confirmPaidBtn');
+      btn.disabled = true;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        socket.emit('confirmDeposit', {
+          txId: currentDepositTxId,
+          userId: userId,
+          userName: userName,
+          amount: currentDepositAmount,
+          fileName: file.name,
+          receiptBase64: e.target.result
+        });
+
+        clearInterval(reserveTimerInterval);
+        currentDepositTxId = null;
+        resetDepositModal();
+        closeModals();
+        showBottomToast('Заявку відправлено на перевірку!');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function cancelDepositOrder(showToastMsg) {
+      if (currentDepositTxId) {
+        socket.emit('cancelDeposit', { txId: currentDepositTxId, userId: userId });
+        currentDepositTxId = null;
+      }
+      resetDepositModal();
+      if (showToastMsg) {
+        showBottomToast('Резерв поповнення скасовано');
+      }
+    }
+
+    function resetDepositModal() {
+      clearInterval(reserveTimerInterval);
+      document.getElementById('createDepositBtn').disabled = false;
+      document.getElementById('depositPaymentStep').style.display = 'none';
+      document.getElementById('depositFormStep').style.display = 'block';
+    }
+
+    function showBottomToast(msg) {
+      const toast = document.getElementById('bottomToast');
+      toast.textContent = msg;
+      toast.style.display = 'block';
+      clearTimeout(toast._hideTimer);
+      toast._hideTimer = setTimeout(function() {
+        toast.style.display = 'none';
+      }, 3000);
+    }
+
 
 
