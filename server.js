@@ -56,4 +56,65 @@ if (process.env.BOT_TOKEN) {
       bot.sendMessage(msg.chat.id, '❌ ID ' + targetId + ' не знайдено.');
     }
   });
+  bot.on('callback_query', async (query) => {
+    if (String(query.from.id) !== String(process.env.ADMIN_ID)) return;
+    if (!pool) return;
+
+    const [action, txId] = query.data.split('_');
+    const txRes = await pool.query('SELECT * FROM transactions WHERE id = $1', [txId]);
+    if (!txRes.rowCount) return bot.answerCallbackQuery(query.id, { text: 'Заявку не знайдено' });
+
+    const tx = txRes.rows[0];
+    if (tx.status !== 'pending') {
+      return bot.answerCallbackQuery(query.id, { text: 'Ця заявка вже оброблена!' });
+    }
+
+    if (action === 'depApprove') {
+      await pool.query("UPDATE transactions SET status = 'approved' WHERE id = $1", [txId]);
+      const uRes = await pool.query('UPDATE users SET balance = balance + $1 WHERE user_id = $2 RETURNING balance', [tx.amount, tx.user_id]);
+      const newBal = uRes.rows[0]?.balance || 0;
+      io.to('user_' + tx.user_id).emit('balanceUpdated', newBal);
+      bot.sendMessage(tx.user_id, `✅ Ваше поповнення на ${tx.amount} ₴ підтверджено! Баланс: ${newBal} ₴`).catch(() => {});
+      bot.editMessageText(`✅ Поповнення #${tx.id} на ${tx.amount} ₴ (ID: ${tx.user_id}) ЗАРАХОВАНО.`, {
+        chat_id: query.message.chat.id, message_id: query.message.message_id
+      });
+    }
+
+    if (action === 'depReject') {
+      await pool.query("UPDATE transactions SET status = 'rejected' WHERE id = $1", [txId]);
+      bot.sendMessage(tx.user_id, `❌ Заявку на поповнення ${tx.amount} ₴ відхилено.`).catch(() => {});
+      bot.editMessageText(`❌ Поповнення #${tx.id} на ${tx.amount} ₴ (ID: ${tx.user_id}) ВІДХИЛЕНО.`, {
+        chat_id: query.message.chat.id, message_id: query.message.message_id
+      });
+    }
+
+    if (action === 'wdApprove') {
+      await pool.query("UPDATE transactions SET status = 'approved' WHERE id = $1", [txId]);
+      await pool.query('UPDATE users SET frozen = GREATEST(0, frozen - $1) WHERE user_id = $2', [tx.amount, tx.user_id]);
+      bot.sendMessage(tx.user_id, `💸 Виплату ${tx.amount} ₴ на карту ${tx.card} виконано! Монети списано.`).catch(() => {});
+      bot.editMessageText(`✅ Виплата #${tx.id} на ${tx.amount} ₴ (карта: ${tx.card}) ВИКОНАНА.`, {
+        chat_id: query.message.chat.id, message_id: query.message.message_id
+      });
+    }
+
+    if (action === 'wdReject') {
+      await pool.query("UPDATE transactions SET status = 'rejected' WHERE id = $1", [txId]);
+      const uRes = await pool.query(
+        'UPDATE users SET frozen = GREATEST(0, frozen - $1), balance = balance + $1 WHERE user_id = $2 RETURNING balance',
+        [tx.amount, tx.user_id]
+      );
+      const newBal = uRes.rows[0]?.balance || 0;
+      io.to('user_' + tx.user_id).emit('balanceUpdated', newBal);
+      bot.sendMessage(tx.user_id, `⚠️ Заявку на вивід ${tx.amount} ₴ відхилено. Монети повернуто (${newBal} ₴).`).catch(() => {});
+      bot.editMessageText(`❌ Виплата #${tx.id} на ${tx.amount} ₴ ВІДХИЛЕНА. Монети повернуто.`, {
+        chat_id: query.message.chat.id, message_id: query.message.message_id
+      });
+    }
+
+    bot.answerCallbackQuery(query.id);
+  });
+}
+
+app.use(express.static(__dirname));
+app.use((req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 
