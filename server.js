@@ -429,4 +429,124 @@ io.on('connection', (socket) => {
       ).catch(console.error);
     }
   });
+  socket.on('joinRoom', ({ category, roomId, userName }) => {
+    const roomMeta = rooms[category] && rooms[category].find(r => r.id === roomId);
+    const table = getOrCreateTable(category, roomId);
+    if (!roomMeta || !table) return;
+    socket.join(roomId);
+    socket.data.roomId = roomId;
+    socket.data.category = category;
+    if (!table.players.some(p => p.id === socket.id)) {
+      table.players.push({
+        id: socket.id, name: userName || 'Гравець', bet: 0, status: 'waiting',
+        isReady: false, isBlind: category === 'blind', badge: '', avatar: '😎', cards: [], points: 0
+      });
+    }
+    roomMeta.players = table.players.length;
+    io.emit('updateRooms', rooms);
+    updateRoomPhaseOnJoin(table);
+    broadcastTable(roomId);
+  });
+
+  socket.on('playerReady', () => {
+    const table = liveTables[socket.data.roomId];
+    if (!table || table.phase !== 'ready_check') return;
+    const player = table.players.find(p => p.id === socket.id);
+    if (player) { player.isReady = true; player.status = 'ready'; }
+    if (table.players.length >= 2 && table.players.every(p => p.isReady)) startNewHand(table);
+    broadcastTable(socket.data.roomId);
+  });
+
+  socket.on('playerAction', ({ action, amount }) => {
+    const roomId = socket.data.roomId;
+    const table = liveTables[roomId];
+    if (!table || table.phase !== 'betting') return;
+    const player = table.players.find(p => p.id === socket.id);
+    if (!player) return;
+
+    if (action === 'look') {
+      player.isBlind = false;
+      player.badge = 'ДИВИТЬСЯ';
+      return broadcastTable(roomId);
+    }
+    if (action === 'blind_bet') {
+      const add = table.currentBlindBet;
+      player.bet += add;
+      table.pot += add;
+      player.badge = 'ТЕМНА +' + add;
+      advanceTurnOrFinish(table);
+      return broadcastTable(roomId);
+    }
+    if (action === 'fold') {
+      player.status = 'fold';
+      player.badge = 'ПАС';
+      advanceTurnOrFinish(table);
+    } else if (action === 'call' || action === 'raise' || action === 'allin') {
+      const add = amount || (player.isBlind ? table.currentBlindBet : table.currentBlindBet * 2);
+      player.bet += add;
+      table.pot += add;
+      if (action === 'raise') table.currentBlindBet = Math.min(table.maxBet / 2, table.currentBlindBet * 2);
+      player.badge = action === 'raise' ? 'ПІДВИЩИВ +' + add : 'CALL +' + add;
+      advanceTurnOrFinish(table);
+    } else if (action === 'open_cards') {
+      const active = table.players.filter(p => p.status !== 'fold');
+      const topScore = Math.max(...active.map(p => p.points));
+      const leaders = active.filter(p => p.points === topScore);
+      if (leaders.length > 1) {
+        clearTableTimer(table);
+        table.phase = 'svara';
+        table.svaraEntry = Math.round(table.pot / 2);
+      } else {
+        finishTableRound(table, leaders[0]);
+      }
+    }
+    broadcastTable(roomId);
+  });
+
+  socket.on('joinSvara', () => {
+    const roomId = socket.data.roomId;
+    const table = liveTables[roomId];
+    if (!table) return;
+    const player = table.players.find(p => p.id === socket.id);
+    if (player) {
+      table.pot += table.svaraEntry || table.minBet;
+      const deck = createDeck();
+      player.cards = [deck.pop(), deck.pop(), deck.pop()];
+      player.points = calcTrinkaPoints(player.cards);
+      player.status = 'ready';
+    }
+    const active = table.players.filter(p => p.status !== 'fold');
+    const sorted = active.sort((a, b) => b.points - a.points);
+    finishTableRound(table, sorted[0]);
+    broadcastTable(roomId);
+  });
+
+  socket.on('nextRound', () => {
+    const roomId = socket.data.roomId;
+    const table = liveTables[roomId];
+    if (!table) return;
+    updateRoomPhaseOnJoin(table);
+    broadcastTable(roomId);
+  });
+
+  function handleDisconnect() {
+    const data = socket.data || {};
+    const roomId = data.roomId;
+    const category = data.category;
+    if (!roomId || !liveTables[roomId]) return;
+    const table = liveTables[roomId];
+    table.players = table.players.filter(p => p.id !== socket.id);
+    const roomMeta = rooms[category] && rooms[category].find(r => r.id === roomId);
+    if (roomMeta) roomMeta.players = table.players.length;
+    io.emit('updateRooms', rooms);
+    updateRoomPhaseOnJoin(table);
+    broadcastTable(roomId);
+  }
+
+  socket.on('leaveRoom', handleDisconnect);
+  socket.on('disconnect', handleDisconnect);
+});
+
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => console.log('TrineOnline running on port ' + PORT));
 
