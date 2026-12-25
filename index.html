@@ -600,4 +600,51 @@
       </div>
     </div>
   </div>
+  <!-- МОДАЛЬНЕ ВІКНО: ВИВЕДЕННЯ КОШТІВ -->
+  <div class="modal-overlay" id="withdrawModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Виведення коштів</h3>
+        <button class="close-btn" onclick="closeModals()">✕</button>
+      </div>
+
+      <p class="cash-subtitle">Вкажіть суму виведення та карту, на яку потрібно надіслати кошти.</p>
+
+      <div class="balance-banner">Поточний баланс: <span id="withdrawModalBalance">0</span> ₴</div>
+
+      <label class="cash-label" for="withdrawAmount">Сума виведення</label>
+      <input type="number" id="withdrawAmount" class="cash-input" value="200" min="100" />
+
+      <label class="cash-label" for="savedCardsSelect">Оберіть карту</label>
+      <select id="savedCardsSelect" class="cash-select" onchange="onSelectSavedCard()">
+        <option value="">Вибрати..</option>
+      </select>
+
+      <div class="divider-or">АБО</div>
+
+      <label class="cash-label" for="newCardInput">Введіть номер карти</label>
+      <input type="text" id="newCardInput" class="cash-input" placeholder="1234 5678 9012 3456" maxlength="19" oninput="formatCardInput(this)" />
+
+      <label class="checkbox-card">
+        <input type="checkbox" id="splitCheckbox" />
+        <div>
+          <div class="checkbox-title">Отримувати перекази від 1 000 грн</div>
+          <div class="checkbox-desc">Кошти будуть виводитись довше переказами від 1000 грн</div>
+        </div>
+      </label>
+
+      <button class="cash-primary-btn" id="createWithdrawBtn" onclick="createWithdraw()">Створити заявку на виведення</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="chatModal">
+    <div class="modal">
+      <div class="modal-head"><h3>Чат гравців</h3><button class="close-btn" onclick="closeModals()">✕</button></div>
+      <div class="chat-messages" id="chatBox"></div>
+      <div style="display:flex; gap:8px;">
+        <input class="input-field" id="chatInput" placeholder="Повідомлення..." onkeydown="if(event.key==='Enter') sendChat()" />
+        <button style="padding:0 16px; border-radius:12px; border:none; background:var(--blue); color:#fff; font-weight:800;" onclick="sendChat()">➤</button>
+      </div>
+    </div>
+  </div>
 
