@@ -65,7 +65,6 @@
       cursor: pointer;
     }
     .pill-btn.deposit { border-color: #22c55e; background: rgba(34, 197, 94, 0.12); color: #fff; }
-
     .avatar {
       width: 46px;
       height: 46px;
@@ -124,7 +123,6 @@
       font-size: 12px; font-weight: 700; color: var(--text-muted); cursor: pointer;
     }
     .tab.active { border-color: var(--green); color: #fff; background: rgba(34, 197, 94, 0.1); }
-
     .rooms-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
     .room-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 12px; text-align: center; }
     .room-title { font-size: 15px; font-weight: 800; margin-bottom: 4px; }
@@ -171,7 +169,6 @@
       z-index: 105; cursor: pointer; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.75);
     }
     .chat-red-dot { position: absolute; top: -3px; right: -3px; width: 9px; height: 9px; border-radius: 50%; background: #ef4444; }
-
     /* СТОРІНКА ПРОФІЛЮ */
     .profile-page {
       position: fixed; inset: 0; background: #12151c; z-index: 95; display: none;
@@ -209,6 +206,48 @@
     .select-av-btn { background: #2a2416; border: 1.5px solid #eab308; color: #fde047; font-weight: 700; font-size: 14px; padding: 8px 36px; border-radius: 20px; cursor: pointer; }
     .buy-prem-btn { width: 100%; background: #3b181c; border: 1.5px solid #ef4444; color: #fca5a5; font-weight: 700; font-size: 13px; padding: 10px; border-radius: 20px; cursor: pointer; }
     .upload-gallery-btn { width: 100%; background: #164e2b; border: 1.5px solid #22c55e; color: #fff; font-weight: 700; font-size: 13px; padding: 10px; border-radius: 20px; cursor: pointer; display: none; }
+    /* ТАБЛИЦЯ ФІНАНСІВ */
+    .fin-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .fin-tab { background: #141820; border: 1px solid #2d3340; border-radius: 12px; padding: 8px; text-align: center; font-size: 12px; font-weight: 700; color: #9ca3af; cursor: pointer; }
+    .fin-tab.active { border-color: #22c55e; color: #fff; background: rgba(34, 197, 94, 0.12); }
+    .tx-card { background: #141820; border: 1px solid #2d3340; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+    .tx-row { display: flex; justify-content: space-between; align-items: center; }
+    .tx-badge-success { background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid #22c55e; padding: 2px 8px; border-radius: 8px; font-weight: 700; }
+    .tx-badge-rejected { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid #ef4444; padding: 2px 8px; border-radius: 8px; font-weight: 700; }
+    .tx-badge-gray { background: #262b36; color: #e2e8f0; padding: 2px 8px; border-radius: 8px; font-weight: 700; }
+
+    /* МОДАЛЬНІ ВІКНА ТА КОЛЕСО ФОРТУНИ */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); z-index: 200;
+      display: none; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 400px; max-height: 90vh; overflow-y: auto;
+      background: #141821; border: 1px solid #374151; border-radius: 20px; padding: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .modal-head h3 { font-size: 18px; font-weight: 800; }
+    .close-btn {
+      width: 30px; height: 30px; border-radius: 50%; border: 1px solid #4b5563;
+      background: #1f2937; color: #fff; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+
+    .wheel-wrap { position: relative; width: 220px; height: 220px; margin: 16px auto 20px; }
+    .wheel-pointer {
+      position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+      width: 0; height: 0; border-left: 12px solid transparent; border-right: 12px solid transparent;
+      border-top: 20px solid #eab308; z-index: 10; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));
+    }
+    .wheel-disk {
+      width: 100%; height: 100%; border-radius: 50%; border: 6px solid #374151;
+      position: relative; transition: transform 3.2s cubic-bezier(0.15, 0.85, 0.25, 1);
+      background: conic-gradient(
+        #2563eb 0deg 45deg, #374151 45deg 90deg, #16a34a 90deg 135deg, #2563eb 135deg 180deg,
+        #9333ea 180deg 225deg, #d97706 225deg 270deg, #dc2626 270deg 315deg, #16a34a 315deg 360deg
+      );
+    }
     .wheel-center-dot {
       position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
       width: 34px; height: 34px; border-radius: 50%; background: #1f2937;
@@ -223,7 +262,6 @@
       flex: 1; padding: 8px 0; border-radius: 18px; border: 1px solid #4b5563;
       background: #141820; color: #fff; font-weight: 700; font-size: 12px; cursor: pointer;
     }
-
     .chat-messages { height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
     .chat-msg { background: #1a1e26; padding: 8px 12px; border-radius: 10px; font-size: 13px; }
     .input-field { width: 100%; padding: 11px; border-radius: 12px; background: #1a1e26; border: 1px solid #374151; color: #fff; user-select: text; }
@@ -248,6 +286,82 @@
       position: fixed; bottom: 16px; left: 16px; right: 16px; background: #22c55e; color: #fff;
       padding: 13px 16px; border-radius: 12px; font-size: 14px; font-weight: 700; z-index: 9999; display: none;
     }
+
+    /* ІГРОВИЙ СТІЛ */
+    #gameScreen {
+      display: none; position: fixed; inset: 0;
+      background: radial-gradient(circle at center, #143624 0%, #0c1318 100%);
+      z-index: 80; flex-direction: column; justify-content: space-between; padding: 12px;
+    }
+    #gameScreen.active { display: flex; }
+    .table-topbar { display: flex; align-items: center; justify-content: space-between; z-index: 10; }
+    .circle-icon-btn {
+      width: 40px; height: 40px; border-radius: 50%; background: rgba(20, 24, 33, 0.85);
+      border: 1px solid #374151; color: #fff; font-size: 18px; font-weight: 700; cursor: pointer;
+    }
+    .balance-pill {
+      display: flex; align-items: center; gap: 8px; background: rgba(20, 24, 33, 0.9);
+      border: 1px solid #374151; border-radius: 20px; padding: 5px 14px;
+    }
+    .coin-icon { width: 22px; height: 22px; border-radius: 50%; background: #eab308; color: #000; font-weight: 900; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+    .bal-text { display: flex; flex-direction: column; }
+    .bal-label { font-size: 9px; color: #9ca3af; font-weight: 700; }
+    .bal-num { font-size: 13px; font-weight: 800; }
+    .turn-timer-pill {
+      display: none; align-items: center; gap: 5px; background: rgba(20, 24, 33, 0.9);
+      border: 1px solid #374151; border-radius: 16px; padding: 5px 10px; font-size: 12px; font-weight: 700;
+    }
+    .table-arena {
+      position: relative; flex: 1; margin: 28px 18px; border-radius: 140px;
+      border: 4px solid #3b2a1a; background: radial-gradient(circle, #1c5436 0%, #0f3320 100%);
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.75);
+    }
+    .table-inner-line { position: absolute; inset: 12px; border-radius: 130px; border: 1.5px solid rgba(255, 255, 255, 0.12); pointer-events: none; }
+    .seat { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; width: 76px; z-index: 5; }
+    .seat-avatar-wrap { position: relative; }
+    .seat-avatar { width: 46px; height: 46px; border-radius: 50%; border: 2px solid #4b5563; overflow: hidden; background: #1f2937; }
+    .seat.active-turn .seat-avatar { border-color: #eab308; box-shadow: 0 0 14px #eab308; }
+    .seat-avatar svg, .seat-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .seat-badge-top { background: #eab308; color: #000; font-size: 9px; font-weight: 800; padding: 1px 6px; border-radius: 8px; margin-bottom: 2px; white-space: nowrap; }
+    .seat-name { background: rgba(15, 23, 42, 0.88); padding: 2px 7px; border-radius: 8px; font-size: 10px; font-weight: 700; margin-top: 3px; white-space: nowrap; }
+    .seat-sub { font-size: 10px; color: #86efac; font-weight: 700; }
+    .opp-cards-fan { position: absolute; top: -8px; right: -16px; display: flex; }
+    .card-back-mini { width: 14px; height: 20px; border-radius: 3px; background: #1d4ed8; border: 1px solid #fff; margin-left: -6px; }
+    .waiting-box, .center-box {
+      position: absolute; top: 44%; left: 50%; transform: translate(-50%, -50%);
+      text-align: center; background: rgba(15, 23, 42, 0.85); border: 1px solid #374151;
+      padding: 12px 18px; border-radius: 16px; z-index: 4;
+    }
+    .waiting-label, .center-label { font-size: 11px; color: #9ca3af; font-weight: 700; }
+    .center-pot-val { font-size: 22px; font-weight: 900; color: #facc15; margin: 2px 0; }
+    .center-comm { font-size: 10px; color: #9ca3af; }
+    .ready-big-btn, .svara-btn {
+      margin-top: 8px; background: #22c55e; color: #052e16; border: none;
+      padding: 8px 20px; border-radius: 16px; font-weight: 800; font-size: 13px; cursor: pointer;
+    }
+    .winner-stack { position: absolute; top: 44%; left: 50%; transform: translate(-50%, -50%); display: none; z-index: 6; }
+    .winner-box { background: rgba(15, 23, 42, 0.94); border: 2px solid #eab308; border-radius: 18px; padding: 14px 22px; text-align: center; }
+    .my-hand-area { position: absolute; bottom: 52px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; z-index: 7; }
+    .cards-fan { display: flex; gap: 4px; }
+    .playing-card {
+      width: 44px; height: 64px; background: #fff; color: #111; border-radius: 7px;
+      border: 1.5px solid #cbd5e1; padding: 4px; font-weight: 900; font-size: 13px;
+      display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+    }
+    .playing-card.red { color: #dc2626; }
+    .playing-card.back { background: repeating-linear-gradient(45deg, #1d4ed8, #1d4ed8 4px, #eff6ff 4px, #eff6ff 8px); }
+    .points-badge { margin-top: 5px; background: #eab308; color: #000; font-weight: 900; font-size: 12px; padding: 2px 12px; border-radius: 12px; }
+    .action-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; z-index: 15; }
+    .act-btn {
+      background: #1a1e26; border: 1px solid #374151; border-radius: 14px; padding: 8px 4px;
+      color: #fff; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; position: relative;
+    }
+    .act-btn.rekom { border-color: #eab308; background: #262112; }
+    .act-btn.call-btn { border-color: #22c55e; background: #13291c; }
+    .rekom-tag { position: absolute; top: -7px; background: #eab308; color: #000; font-size: 8px; font-weight: 900; padding: 1px 5px; border-radius: 6px; }
+    .act-icon { font-size: 15px; }
+    .act-title { font-size: 11px; font-weight: 700; }
+    .act-sub { font-size: 10px; color: #9ca3af; }
   </style>
 </head>
 <body>
@@ -425,7 +539,6 @@
       <div id="financeList"></div>
     </div>
   </div>
-
   <div id="gameScreen">
     <div class="table-topbar">
       <button class="circle-icon-btn" onclick="exitTable()">←</button>
@@ -505,7 +618,7 @@
       </button>
     </div>
 
-    <div id="nextRoundBar" style="display:none; z-index:20;">
+    <div id="nextRoundBar" style="display:none; z-index:20; text-align:center;">
       <button class="svara-btn" style="margin-top:0;" onclick="requestNextRound()">НАСТУПНА РОЗДАЧА</button>
     </div>
   </div>
@@ -604,7 +717,6 @@
   </div>
 
   <div id="bottomToast" class="bottom-toast"></div>
-
   <script>
     const tg = window.Telegram && window.Telegram.WebApp;
     let userName = 'Сергій';
@@ -625,7 +737,7 @@
     }
 
     const socket = io();
-    let allRooms = { trinka: [], blind: [], blackjack: [] };
+    let allRooms = { trinka: new Array(), blind: new Array(), blackjack: new Array() };
     let currentCat = 'trinka';
     let currentPage = 1;
     let balance = 0;
@@ -636,7 +748,7 @@
     let currentDepositTxId = null;
     let currentDepositAmount = 0;
 
-    const defaultAvatars = [
+    const defaultAvatars = Array.of(
       '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#2dd4bf"/><circle cx="50" cy="48" r="24" fill="#e0a986"/><path d="M26 42 Q50 18 74 42" fill="#4b3621"/><rect x="31" y="42" width="16" height="12" rx="4" fill="#fff" stroke="#111" stroke-width="2.5"/><rect x="53" y="42" width="16" height="12" rx="4" fill="#fff" stroke="#111" stroke-width="2.5"/><circle cx="39" cy="48" r="3" fill="#111"/><circle cx="61" cy="48" r="3" fill="#111"/><path d="M36 60 Q50 54 64 60 Q50 65 36 60" fill="#3b2818"/><path d="M20 95 Q50 74 80 95" fill="#9ca3af"/></svg>',
       '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#f43f5e"/><circle cx="50" cy="50" r="24" fill="#f1c27d"/><path d="M24 45 Q50 15 76 45" fill="#5c3a21"/><circle cx="40" cy="48" r="5" fill="#fff"/><circle cx="60" cy="48" r="5" fill="#fff"/><circle cx="40" cy="48" r="2" fill="#000"/><circle cx="60" cy="48" r="2" fill="#000"/><path d="M20 95 Q50 74 80 95" fill="#facc15"/></svg>',
       '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#fbbf24"/><circle cx="50" cy="50" r="24" fill="#e0a986"/><circle cx="40" cy="47" r="6" fill="#fff" stroke="#b45309" stroke-width="2"/><circle cx="60" cy="47" r="6" fill="#fff" stroke="#b45309" stroke-width="2"/><path d="M36 62 Q50 70 64 62" fill="#d97706"/><path d="M20 95 Q50 74 80 95" fill="#38bdf8"/></svg>',
@@ -645,20 +757,21 @@
       '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#64748b"/><circle cx="50" cy="50" r="24" fill="#f1c27d"/><rect x="30" y="26" width="40" height="12" rx="6" fill="#fff"/><rect x="32" y="44" width="36" height="9" rx="3" fill="#0f172a"/><path d="M20 95 Q50 74 80 95" fill="#334155"/></svg>',
       '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#10b981"/><circle cx="50" cy="50" r="24" fill="#c68642"/><circle cx="30" cy="36" r="10" fill="#ec4899"/><circle cx="70" cy="36" r="10" fill="#ec4899"/><path d="M20 95 Q50 74 80 95" fill="#f97316"/></svg>',
       '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#3b82f6"/><circle cx="50" cy="50" r="24" fill="#e0a986"/><path d="M30 56 Q50 76 70 56" fill="#4b3621"/><circle cx="40" cy="46" r="3" fill="#000"/><circle cx="60" cy="46" r="3" fill="#000"/><path d="M20 95 Q50 74 80 95" fill="#22c55e"/></svg>'
-    ];
+    );
     let currentAvatarCode = 'preset_0';
     let selectedAvatarIdx = 0;
     let hasPremiumAvatar = false;
-    let ownedDecks =;
+    let ownedDecks = Array.of(1);
     let activeDeck = 1;
-    let allTransactions = [];
-    let recentWinners = [];
-    let dailyTopWinners = [];
+    let allTransactions = new Array();
+    let recentWinners = new Array();
+    let dailyTopWinners = new Array();
 
     function renderAvatarMarkup(code) {
       if (!code || code.startsWith('preset_')) {
-        const idx = parseInt((code || 'preset_0').split('_')[1], 10) || 0;
-        return defaultAvatars[idx] || defaultAvatars[0];
+        const parts = (code || 'preset_0').split('_');
+        const idx = parseInt(parts.pop(), 10) || 0;
+        return defaultAvatars.at(idx) || defaultAvatars.at(0);
       }
       return '<img src="' + code + '" alt="avatar" />';
     }
@@ -667,11 +780,11 @@
       const html = renderAvatarMarkup(currentAvatarCode);
       document.getElementById('headerAvatar').innerHTML = html;
       document.getElementById('profileBigAvatar').innerHTML = html;
-      document.getElementById('premPreviewAvatar').innerHTML = defaultAvatars[0];
+      document.getElementById('premPreviewAvatar').innerHTML = defaultAvatars.at(0);
     }
     updateAvatarEverywhere();
 
-    const wheelSectors = ['X4', 'X0', 'X2', 'X4', 'X6', 'X8', '0X', 'X2'];
+    const wheelSectors = Array.of('X4', 'X0', 'X2', 'X4', 'X6', 'X8', '0X', 'X2');
     const wheelDisk = document.getElementById('wheelDisk');
     wheelSectors.forEach((lbl, idx) => {
       const span = document.createElement('span');
@@ -709,7 +822,7 @@
       document.getElementById('profRefBalance').textContent = p.refBalance || 0;
       currentAvatarCode = p.avatar || 'preset_0';
       hasPremiumAvatar = !!p.hasPremiumAvatar;
-      ownedDecks = p.ownedDecks ||;
+      ownedDecks = p.ownedDecks || Array.of(1);
       activeDeck = p.activeDeck || 1;
       updateAvatarEverywhere();
       updateDecksUI();
@@ -726,7 +839,7 @@
       showBottomToast('Вибір фото з галереї розблоковано!');
     });
 
-    socket.on('deckUpdated', (data) => {
+    socket.on('decksUpdated', (data) => {
       ownedDecks = data.ownedDecks;
       activeDeck = data.activeDeck;
       updateDecksUI();
@@ -734,7 +847,7 @@
     });
 
     function updateDecksUI() {
-      [1, 2, 3].forEach((id) => {
+      Array.of(1, 2, 3).forEach((id) => {
         const btn = document.getElementById('deckBtn' + id);
         if (!btn) return;
         if (id === activeDeck) {
@@ -753,7 +866,6 @@
       }
       socket.emit('buyOrSelectDeck', { userId, deckId, price });
     }
-
     function formatTimeAgo(ts) {
       const sec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
       if (sec < 5) return 'щойно';
@@ -774,6 +886,7 @@
       ).join('');
     }
     setInterval(renderWinnersFeed, 1000);
+
     function renderTopWinners() {
       const rowHtml = (item) =>
         '<div class="top-winner-row">' +
@@ -785,7 +898,7 @@
         '</div>';
 
       if (dailyTopWinners.length > 0) {
-        document.getElementById('topWinnerSingle').innerHTML = rowHtml(dailyTopWinners[0]);
+        document.getElementById('topWinnerSingle').innerHTML = rowHtml(dailyTopWinners.at(0));
         document.getElementById('topWinnersFullList').innerHTML = dailyTopWinners.map(rowHtml).join('');
       }
     }
@@ -793,8 +906,8 @@
     socket.on('initData', (data) => {
       allRooms = data.rooms;
       document.getElementById('onlineCount').textContent = data.online + ' онлайн';
-      recentWinners = data.recentWinners || [];
-      dailyTopWinners = data.dailyTopWinners || [];
+      recentWinners = data.recentWinners || new Array();
+      dailyTopWinners = data.dailyTopWinners || new Array();
       renderWinnersFeed();
       renderTopWinners();
       renderRooms();
@@ -802,7 +915,7 @@
       data.chatHistory.forEach(appendChat);
     });
 
-    socket.on('updateRecentWinners', (list) => {
+    socket.on('recentWinnersUpdated', (list) => {
       recentWinners = list;
       renderWinnersFeed();
     });
@@ -845,7 +958,7 @@
     }
 
     function handleGalleryUpload(e) {
-      const file = e.target.files[0];
+      const file = e.target.files ? e.target.files.item(0) : null;
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (ev) => {
@@ -867,7 +980,7 @@
     }
 
     function copyReferralLink() {
-      const link = 'https://t.me_' + userId;
+      const link = 'https://t.me' + userId;
       navigator.clipboard?.writeText(link);
       showBottomToast('Реферальне посилання скопійовано!');
     }
@@ -885,7 +998,7 @@
     }
 
     socket.on('transactionsLoaded', (rows) => {
-      allTransactions = rows || [];
+      allTransactions = rows || new Array();
       renderFinanceList('all');
     });
 
@@ -917,7 +1030,6 @@
         '</div>';
       }).join('');
     }
-
     function spinWheelWithBet(bet) {
       if (isWheelSpinning) return;
       if (balance < bet) return notifyUser('Недостатньо коштів на балансі!');
@@ -973,7 +1085,7 @@
     function changePage(p) { currentPage = p; renderRooms(); }
 
     function renderRooms() {
-      const list = allRooms[currentCat] || [];
+      const list = allRooms.hasOwnProperty(currentCat) ? Reflect.get(allRooms, currentCat) : new Array();
       const perPage = 6;
       const totalPages = Math.ceil(list.length / perPage);
       document.getElementById('pagination').style.display = totalPages > 1 ? 'flex' : 'none';
@@ -1129,7 +1241,6 @@
     }
 
     function requestNextRound() { socket.emit('nextRound'); }
-
     function openDepositModal() {
       if (!currentDepositTxId) {
         document.getElementById('depositPaymentStep').style.display = 'none';
@@ -1182,13 +1293,14 @@
     }
 
     function onReceiptSelected(input) {
-      document.getElementById('receiptFileName').textContent = (input.files && input.files[0]) ? input.files[0].name : 'Файл не вибрано';
+      const selectedFile = input.files ? input.files.item(0) : null;
+      document.getElementById('receiptFileName').textContent = selectedFile ? selectedFile.name : 'Файл не вибрано';
     }
 
     function confirmDepositPaid() {
       const fileInput = document.getElementById('receiptFileInput');
-      if (!fileInput.files || !fileInput.files[0]) return notifyUser("Обов'язково додайте квитанцію!");
-      const file = fileInput.files[0];
+      const file = fileInput.files ? fileInput.files.item(0) : null;
+      if (!file) return notifyUser("Обов'язково додайте квитанцію!");
       const reader = new FileReader();
       reader.onload = (e) => {
         socket.emit('confirmDeposit', {
