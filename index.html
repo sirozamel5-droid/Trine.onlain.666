@@ -167,7 +167,6 @@
       z-index: 105; cursor: pointer; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.75);
     }
     .chat-red-dot { position: absolute; top: -3px; right: -3px; width: 9px; height: 9px; border-radius: 50%; background: #ef4444; }
-    /* СТОРІНКА ПРОФІЛЮ */
     .profile-page {
       position: fixed; inset: 0; background: #12151c; z-index: 95; display: none;
       flex-direction: column; gap: 14px; padding: 14px 14px 85px 14px; overflow-y: auto;
@@ -197,214 +196,6 @@
     .deck-card-box { width: 80px; height: 112px; border-radius: 8px; border: 1.5px solid #475569; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; }
     .btn-outline-pill { background: #1c2029; border: 1px solid #6b7280; color: #fff; padding: 8px 18px; border-radius: 20px; font-size: 13px; font-weight: 600; cursor: pointer; }
     .btn-selected-pill { background: #163322; border: 1.5px solid #22c55e; color: #86efac; padding: 8px 22px; border-radius: 20px; font-size: 13px; font-weight: 700; cursor: pointer; }
-
-    .avatars-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
-    .av-item { width: 54px; height: 54px; margin: 0 auto; border-radius: 50%; border: 2.5px solid #374151; overflow: hidden; cursor: pointer; background: #252b36; }
-    .av-item.selected { border-color: #22c55e; box-shadow: 0 0 10px rgba(34, 197, 94, 0.5); }
-    .select-av-btn { background: #2a2416; border: 1.5px solid #eab308; color: #fde047; font-weight: 700; font-size: 14px; padding: 8px 36px; border-radius: 20px; cursor: pointer; }
-    .buy-prem-btn { width: 100%; background: #3b181c; border: 1.5px solid #ef4444; color: #fca5a5; font-weight: 700; font-size: 13px; padding: 10px; border-radius: 20px; cursor: pointer; }
-    .upload-gallery-btn { width: 100%; background: #164e2b; border: 1.5px solid #22c55e; color: #fff; font-weight: 700; font-size: 13px; padding: 10px; border-radius: 20px; cursor: pointer; display: none; }
-
-    /* ТАБЛИЦЯ ФІНАНСІВ */
-    .fin-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
-    .fin-tab { background: #141820; border: 1px solid #2d3340; border-radius: 12px; padding: 8px; text-align: center; font-size: 12px; font-weight: 700; color: #9ca3af; cursor: pointer; }
-    .fin-tab.active { border-color: #22c55e; color: #fff; background: rgba(34, 197, 94, 0.12); }
-    .tx-card { background: #141820; border: 1px solid #2d3340; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
-    .tx-row { display: flex; justify-content: space-between; align-items: center; }
-    .tx-badge-success { background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid #22c55e; padding: 2px 8px; border-radius: 8px; font-weight: 700; }
-    .tx-badge-rejected { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid #ef4444; padding: 2px 8px; border-radius: 8px; font-weight: 700; }
-    .tx-badge-gray { background: #262b36; color: #e2e8f0; padding: 2px 8px; border-radius: 8px; font-weight: 700; }
-
-    /* МОДАЛЬНІ ВІКНА ТА КОЛЕСО ФОРТУНИ */
-    .modal-overlay {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); z-index: 200;
-      display: none; align-items: center; justify-content: center; padding: 14px;
-    }
-    .modal-overlay.open { display: flex; }
-    .modal {
-      width: 100%; max-width: 400px; max-height: 90vh; overflow-y: auto;
-      background: #141821; border: 1px solid #374151; border-radius: 20px; padding: 18px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
-    }
-    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-    .modal-head h3 { font-size: 18px; font-weight: 800; }
-    .close-btn {
-      width: 30px; height: 30px; border-radius: 50%; border: 1px solid #4b5563;
-      background: #1f2937; color: #fff; font-size: 14px; font-weight: 700; cursor: pointer;
-    }
-
-    .wheel-wrap { position: relative; width: 220px; height: 220px; margin: 16px auto 20px; }
-    .wheel-pointer {
-      position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
-      width: 0; height: 0; border-left: 12px solid transparent; border-right: 12px solid transparent;
-      border-top: 20px solid #eab308; z-index: 10; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));
-    }
-    .wheel-disk {
-      width: 100%; height: 100%; border-radius: 50%; border: 6px solid #374151;
-      position: relative; transition: transform 3.2s cubic-bezier(0.15, 0.85, 0.25, 1);
-      background: conic-gradient(
-        #2563eb 0deg 45deg, #374151 45deg 90deg, #16a34a 90deg 135deg, #2563eb 135deg 180deg,
-        #9333ea 180deg 225deg, #d97706 225deg 270deg, #dc2626 270deg 315deg, #16a34a 315deg 360deg
-      );
-    }
-    .wheel-center-dot {
-      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-      width: 34px; height: 34px; border-radius: 50%; background: #1f2937;
-      border: 3px solid #9ca3af; z-index: 5;
-    }
-    .wheel-sector-lbl {
-      position: absolute; top: 50%; left: 50%; font-weight: 800; font-size: 13px;
-      color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); transform-origin: 0 0;
-    }
-    .bet-chips { display: flex; justify-content: space-between; gap: 6px; }
-    .chip-btn {
-      flex: 1; padding: 8px 0; border-radius: 18px; border: 1px solid #4b5563;
-      background: #141820; color: #fff; font-weight: 700; font-size: 12px; cursor: pointer;
-    }
-    .chat-messages { height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
-    .chat-msg { background: #1a1e26; padding: 8px 12px; border-radius: 10px; font-size: 13px; }
-    .input-field { width: 100%; padding: 11px; border-radius: 12px; background: #1a1e26; border: 1px solid #374151; color: #fff; user-select: text; }
-    .cash-subtitle { text-align: center; color: #d1d5db; font-size: 13px; line-height: 1.4; margin-bottom: 14px; }
-    .presets-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
-    .preset-btn { background: #1a1e26; border: 1.5px solid #374151; color: #fff; padding: 10px; border-radius: 20px; font-size: 14px; font-weight: 700; cursor: pointer; }
-    .preset-btn.selected { border-color: #22c55e; background: rgba(34, 197, 94, 0.16); }
-    .cash-label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: #e5e7eb; }
-    .cash-input { width: 100%; background: #1a1e26; border: 1px solid #374151; color: #fff; padding: 11px 14px; border-radius: 12px; font-size: 15px; margin-bottom: 12px; user-select: text; }
-    .cash-info-box { border: 1px solid #166534; background: rgba(22, 101, 52, 0.18); border-radius: 12px; padding: 10px; font-size: 12px; color: #d1fae5; margin-bottom: 12px; }
-    .cash-primary-btn { width: 100%; background: #2589f5; color: #fff; border: none; padding: 12px; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; margin-bottom: 10px; }
-    .dep-info-card { background: #1a1e26; border: 1px solid #374151; border-radius: 12px; padding: 11px 13px; margin-bottom: 10px; }
-    .dep-card-label { font-size: 11px; color: #94a3b8; margin-bottom: 3px; }
-    .dep-card-value { font-size: 17px; font-weight: 800; color: #fff; }
-    .dep-copy-btn { width: 100%; background: transparent; border: 1px solid #94a3b8; color: #fff; padding: 7px; border-radius: 16px; font-size: 13px; font-weight: 700; cursor: pointer; margin-top: 8px; }
-    .dep-timer-row { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin: 10px 0 5px; }
-    .dep-progress-wrap { width: 100%; height: 6px; background: #1a1e26; border-radius: 4px; overflow: hidden; margin-bottom: 12px; }
-    .dep-progress-bar { width: 100%; height: 100%; background: #22c55e; }
-    .dep-paid-btn { width: 100%; background: #164e78; border: 1px solid #2589f5; color: #fff; padding: 12px; border-radius: 20px; font-size: 14px; font-weight: 800; cursor: pointer; margin-top: 6px; }
-    .dep-cancel-btn { width: 100%; background: transparent; border: 1px solid #94a3b8; color: #fff; padding: 11px; border-radius: 20px; font-size: 13px; font-weight: 800; cursor: pointer; margin-top: 8px; }
-    .bottom-toast {
-      position: fixed; bottom: 88px; left: 16px; right: 16px; background: #22c55e; color: #fff;
-      padding: 13px 16px; border-radius: 14px; font-size: 14px; font-weight: 800; z-index: 9999; display: none; text-align: center;
-      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.85);
-    }
-    .bottom-toast.warn { background: #dc2626; }
-
-    /* ІГРОВИЙ СТІЛ */
-    #gameScreen {
-      display: none; position: fixed; inset: 0;
-      background: radial-gradient(circle at 50% 42%, #1d3c16 0%, #0d1612 65%, #070b0e 100%);
-      z-index: 80; flex-direction: column; justify-content: space-between; padding: 12px;
-    }
-    #gameScreen.active { display: flex; }
-    .table-topbar { display: flex; align-items: center; justify-content: space-between; z-index: 10; }
-    .circle-icon-btn {
-      width: 40px; height: 40px; border-radius: 50%; background: rgba(18, 22, 28, 0.88);
-      border: 1px solid rgba(212, 175, 55, 0.35); color: #fff; font-size: 18px; font-weight: 700; cursor: pointer;
-    }
-    .balance-pill {
-      display: flex; align-items: center; gap: 8px; background: rgba(18, 22, 28, 0.92);
-      border: 1px solid rgba(212, 175, 55, 0.35); border-radius: 20px; padding: 5px 14px;
-    }
-    .coin-icon { width: 22px; height: 22px; border-radius: 50%; background: #eab308; color: #000; font-weight: 900; font-size: 13px; display: flex; align-items: center; justify-content: center; }
-    .bal-text { display: flex; flex-direction: column; }
-    .bal-label { font-size: 9px; color: #9ca3af; font-weight: 700; }
-    .bal-num { font-size: 13px; font-weight: 800; color: #fde047; }
-
-    .table-arena {
-      position: relative; flex: 1; margin: 34px 20px 26px; border-radius: 150px;
-      border: 5px solid #4a3519;
-      background: radial-gradient(circle at 50% 45%, #467832 0%, #244b19 65%, #12280d 100%);
-      box-shadow: inset 0 0 45px rgba(0, 0, 0, 0.8), 0 0 35px rgba(212, 175, 55, 0.16);
-    }
-    .table-inner-line {
-      position: absolute; inset: 12px; border-radius: 138px;
-      border: 1.5px solid rgba(212, 175, 55, 0.32); pointer-events: none;
-    }
-
-    .seat { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; width: 88px; z-index: 5; }
-    .seat-avatar-wrap { position: relative; }
-    .seat-avatar { width: 48px; height: 48px; border-radius: 50%; border: 2px solid #6b7280; overflow: hidden; background: #1f2937; }
-    .seat.active-turn .seat-avatar { border-color: #38bdf8; box-shadow: 0 0 16px rgba(56, 189, 248, 0.85); }
-    .seat-avatar svg, .seat-avatar img { width: 100%; height: 100%; object-fit: cover; }
-
-    .seat-timer-pill {
-      display: flex; align-items: center; justify-content: center; gap: 3px;
-      background: #0c4a6e; border: 1px solid #38bdf8; color: #fff;
-      font-size: 10px; font-weight: 800; padding: 1px 8px; border-radius: 10px;
-      margin-top: -6px; z-index: 3; box-shadow: 0 2px 6px rgba(0,0,0,0.6);
-    }
-    .seat-badge-top { background: #eab308; color: #000; font-size: 9px; font-weight: 900; padding: 1px 6px; border-radius: 8px; margin-bottom: 2px; white-space: nowrap; }
-    .seat-name {
-      background: rgba(15, 20, 26, 0.92); border: 1px solid rgba(212, 175, 55, 0.55);
-      padding: 2px 9px; border-radius: 12px; font-size: 10px; font-weight: 700; margin-top: 3px;
-      white-space: nowrap; color: #f8fafc;
-    }
-    .seat.is-me .seat-name { color: #38bdf8; border-color: #38bdf8; }
-    .seat-bet-pill {
-      display: inline-flex; align-items: center; gap: 3px; margin-top: 3px;
-      background: rgba(15, 20, 26, 0.88); border: 1px solid rgba(212, 175, 55, 0.35);
-      padding: 1px 7px; border-radius: 10px; font-size: 10px; color: #fde047; font-weight: 800;
-    }
-    .opp-cards-fan { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); display: flex; z-index: 1; }
-    .card-back-mini { width: 18px; height: 26px; border-radius: 3px; background: #1d4ed8; border: 1px solid #fff; margin-left: -7px; box-shadow: 0 2px 4px rgba(0,0,0,0.5); }
-    .card-back-mini:first-child { margin-left: 0; transform: rotate(-14deg); }
-    .card-back-mini:nth-child(2) { transform: translateY(-2px); }
-    .card-back-mini:last-child { transform: rotate(14deg); }
-
-    .waiting-box, .center-box {
-      position: absolute; top: 43%; left: 50%; transform: translate(-50%, -50%);
-      text-align: center; background: rgba(24, 22, 16, 0.85); border: 1.5px solid rgba(212, 175, 55, 0.55);
-      padding: 14px 20px; border-radius: 16px; z-index: 4;
-      box-shadow: 0 0 28px rgba(212, 175, 55, 0.25); min-width: 175px;
-    }
-    .waiting-label, .center-label { font-size: 10px; color: #e5e7eb; letter-spacing: 1px; font-weight: 700; }
-    .center-pot-val { font-size: 26px; font-weight: 900; color: #facc15; margin: 4px 0; text-shadow: 0 2px 10px rgba(250, 204, 21, 0.4); }
-    .center-comm { font-size: 11px; color: #d1d5db; }
-    .ready-big-btn, .svara-btn {
-      margin-top: 10px; background: #22c55e; color: #052e16; border: none;
-      padding: 9px 22px; border-radius: 18px; font-weight: 900; font-size: 13px; cursor: pointer;
-      box-shadow: 0 4px 12px rgba(34, 197, 94, 0.4);
-    }
-    .ready-big-btn:disabled { background: #374151; color: #9ca3af; box-shadow: none; }
-    .winner-stack { position: absolute; top: 43%; left: 50%; transform: translate(-50%, -50%); display: none; z-index: 6; }
-    .winner-box { background: rgba(15, 20, 26, 0.95); border: 2px solid #eab308; border-radius: 18px; padding: 14px 24px; text-align: center; box-shadow: 0 0 30px rgba(234, 179, 8, 0.35); }
-
-    .my-hand-area { position: absolute; bottom: 86px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; z-index: 7; cursor: pointer; }
-    .cards-fan { display: flex; align-items: center; justify-content: center; }
-    .playing-card {
-      width: 48px; height: 70px; background: #fff; color: #111; border-radius: 7px;
-      border: 1.5px solid #cbd5e1; padding: 4px; font-weight: 900; font-size: 14px;
-      display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 6px 14px rgba(0,0,0,0.65);
-    }
-    .playing-card:nth-child(1) { transform: rotate(-13deg) translateY(4px); margin-right: -10px; }
-    .playing-card:nth-child(2) { transform: translateY(-2px); z-index: 2; }
-    .playing-card:nth-child(3) { transform: rotate(13deg) translateY(4px); margin-left: -10px; }
-    .playing-card.red { color: #dc2626; }
-    .playing-card.back {
-      background: repeating-linear-gradient(45deg, #1e40af, #1e40af 4px, #3b82f6 4px, #3b82f6 8px);
-      border: 2px solid #fff;
-    }
-    .tap-look-hint {
-      position: absolute; top: 24px; background: rgba(0, 0, 0, 0.78); color: #fde047;
-      font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 10px; z-index: 4;
-      border: 1px solid #eab308; white-space: nowrap;
-    }
-    .points-badge {
-      margin-top: -4px; z-index: 5; background: #14331d; border: 1.5px solid #22c55e;
-      color: #fff; font-weight: 900; font-size: 12px; padding: 2px 14px; border-radius: 12px;
-    }
-
-    .action-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; z-index: 15; transition: opacity 0.2s; }
-    .action-bar.not-my-turn { opacity: 0.48; }
-    .act-btn {
-      background: rgba(20, 24, 32, 0.95); border: 1px solid #374151; border-radius: 14px; padding: 9px 3px;
-      color: #fff; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; position: relative;
-    }
-    .act-btn.rekom { border-color: #eab308; background: #2b2310; }
-    .act-btn.call-btn { border-color: #22c55e; background: #133822; }
-    .rekom-tag { position: absolute; top: -8px; background: #eab308; color: #000; font-size: 8px; font-weight: 900; padding: 1px 6px; border-radius: 6px; }
-    .act-icon { font-size: 15px; }
-    .act-title { font-size: 10px; font-weight: 800; }
-    .act-sub { font-size: 9px; color: #cbd5e1; font-weight: 700; }
   </style>
 </head>
 
@@ -434,6 +225,7 @@
         </div>
       </div>
     </section>
+
     <section class="section">
       <div class="rooms-header">
         <h2>ПУБЛІЧНІ КІМНАТИ</h2>
@@ -582,183 +374,6 @@
       <div id="financeList"></div>
     </div>
   </div>
-
-  <!-- ІГРОВИЙ СТІЛ -->
-  <div id="gameScreen">
-    <div class="table-topbar">
-      <button class="circle-icon-btn" onclick="exitTable()">←</button>
-      <div class="balance-pill">
-        <div class="coin-icon">₴</div>
-        <div class="bal-text"><span class="bal-label">БАЛАНС</span><span class="bal-num" id="tableBalance">0</span></div>
-      </div>
-      <button class="circle-icon-btn" onclick="openModal('chatModal')">💬</button>
-    </div>
-
-    <div class="table-arena">
-      <div class="table-inner-line"></div>
-      <div id="seatsContainer"></div>
-
-      <div class="waiting-box" id="centerWaitingBox">
-        <div class="waiting-label" id="waitingLabelText">Чекаємо на гравців (2–11)...</div>
-        <button class="ready-big-btn" id="btnPlayerReady" style="display:none;" onclick="sendReady()">ГОТОВО</button>
-      </div>
-
-      <div class="center-box" id="centerPotBox" style="display:none;">
-        <div class="center-label">ЗАГАЛЬНИЙ БАНК</div>
-        <div class="center-pot-val"><span id="potAmount">0</span> ₴</div>
-        <div class="center-comm">Комісія: 5%</div>
-      </div>
-
-      <div class="center-box" id="centerSvaraBox" style="display:none;">
-        <div class="center-label" style="font-size:14px;">СВАРА</div>
-        <div style="font-size:12px; color:#e2e8f0; margin-top:4px;">Вхід у свару: <b id="svaraEntryVal">0</b> ₴</div>
-        <button class="svara-btn" onclick="acceptSvara()">⚡ ГОТОВИЙ</button>
-      </div>
-
-      <div class="winner-stack" id="centerWinnerBox">
-        <div class="winner-box">
-          <div class="center-label">ПЕРЕМОЖЕЦЬ</div>
-          <div style="font-size:22px; font-weight:900; color:#facc15; margin-top:2px;"><span id="winAmountText">0</span> ₴</div>
-          <div class="seat-name" style="margin:6px auto 0;" id="winName">Гравець</div>
-        </div>
-      </div>
-
-      <div class="my-hand-area" id="myHandArea" style="display:none;" onclick="onMyCardsClick()">
-        <div class="tap-look-hint" id="tapLookHint" style="display:none;">👁️ Натисніть на карти</div>
-        <div class="cards-fan" id="myCardsFan"></div>
-        <div class="points-badge" id="myPointsBadge">0</div>
-      </div>
-    </div>
-
-    <div class="action-bar" id="bettingActions" style="display:none;">
-      <button class="act-btn" onclick="sendAction('fold')">
-        <span class="act-icon" style="color:#94a3b8;">✕</span>
-        <span class="act-title">Пас</span>
-        <span class="act-sub">&nbsp;</span>
-      </button>
-      <button class="act-btn" id="btnLookOrShow" onclick="onLookOrShowdownClick()">
-        <span class="act-icon" style="color:#38bdf8;">👁</span>
-        <span class="act-title" id="btnLookTitle">Дивлюсь</span>
-        <span class="act-sub" id="btnLookSub">+10 ₴</span>
-      </button>
-      <button class="act-btn rekom" onclick="sendAction('raise')">
-        <span class="rekom-tag">РЕКОМ.</span>
-        <span class="act-icon" style="color:#facc15;">⚡</span>
-        <span class="act-title">Підвищую</span>
-        <span class="act-sub" id="btnRaiseVal">+20 ₴</span>
-      </button>
-      <button class="act-btn" onclick="sendAction('allin')">
-        <span class="act-icon" style="color:#38bdf8;">🚀</span>
-        <span class="act-title">Ва-банк</span>
-        <span class="act-sub" id="btnAllinVal">+100 ₴</span>
-      </button>
-      <button class="act-btn call-btn" onclick="sendAction('call')">
-        <span class="act-icon" style="color:#4ade80;">✓</span>
-        <span class="act-title">Підтримую</span>
-        <span class="act-sub" id="btnCallVal">+10 ₴</span>
-      </button>
-    </div>
-  </div>
-  <!-- МОДАЛЬНІ ВІКНА -->
-  <div class="modal-overlay" id="vipClubModal">
-    <div class="modal" style="max-height:84vh; display:flex; flex-direction:column;">
-      <div class="modal-head"><h3>🏆 VIP Club</h3><button class="close-btn" onclick="closeModals()">✕</button></div>
-      <p style="font-size:12px; color:#d1d5db; line-height:1.4; margin-bottom:12px;">
-        Усі виграші в завершених раундах наближають вас до наступного рівня (від 1 000 ₴ до 10 000 ₴). За досягнення рівнів 1–14 подавайте заявку на <b>10 ₴</b>, за фінальний Obsidian — на <b>41 ₴</b>. Рейкбек нараховується з комісії за виграш.
-      </p>
-      <div id="vipTiersContainer" style="overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:10px;"></div>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="wheelModal">
-    <div class="modal" style="text-align:center;">
-      <div class="modal-head"><h3>Колесо фортуни</h3><button class="close-btn" onclick="closeModals()">✕</button></div>
-      <p style="font-size:13px; color:#e5e7eb; line-height:1.4;" id="wheelStatusText">
-        Ласкаво просимо до колеса фортуни! У вас є можливість випробувати свою удачу. Крутіть колесо та дізнайтеся, які призи на вас чекають.
-      </p>
-      <div class="wheel-wrap">
-        <div class="wheel-pointer"></div>
-        <div class="wheel-disk" id="wheelDisk"><div class="wheel-center-dot"></div></div>
-      </div>
-      <div class="bet-chips">
-        <button class="chip-btn" onclick="spinWheelWithBet(5)">5 ₴</button>
-        <button class="chip-btn" onclick="spinWheelWithBet(10)">10 ₴</button>
-        <button class="chip-btn" onclick="spinWheelWithBet(20)">20 ₴</button>
-        <button class="chip-btn" onclick="spinWheelWithBet(50)">50 ₴</button>
-        <button class="chip-btn" onclick="spinWheelWithBet(100)">100 ₴</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="topWinnersModal">
-    <div class="modal">
-      <div class="modal-head"><h3>Топ переможців за день</h3><button class="close-btn" onclick="closeModals()">✕</button></div>
-      <div id="topWinnersFullList"></div>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="depositModal">
-    <div class="modal">
-      <div class="modal-head"><h3>Поповнення рахунку</h3><button class="close-btn" onclick="closeModals()">✕</button></div>
-      <div id="depositFormStep">
-        <p class="cash-subtitle">Оберіть суму поповнення, створіть заявку і отримаєте картку для оплати з таймером резерву.</p>
-        <div class="presets-grid">
-          <button class="preset-btn selected" onclick="selectPreset(this, 100)">100 ₴</button>
-          <button class="preset-btn" onclick="selectPreset(this, 200)">200 ₴</button>
-          <button class="preset-btn" onclick="selectPreset(this, 300)">300 ₴</button>
-          <button class="preset-btn" onclick="selectPreset(this, 500)">500 ₴</button>
-          <button class="preset-btn" onclick="selectPreset(this, 1000)">1000 ₴</button>
-          <button class="preset-btn" onclick="selectPreset(this, 2000)">2000 ₴</button>
-        </div>
-        <label class="cash-label" for="depositAmount">Сума поповнення</label>
-        <input type="number" id="depositAmount" class="cash-input" value="100" step="100" min="100" />
-        <div class="cash-info-box">Мінімальна сума: <strong>100 ₴</strong>. Сума повинна бути кратною <strong>100 ₴</strong>.</div>
-        <button class="cash-primary-btn" id="createDepositBtn" onclick="createDeposit()">Створити заявку на поповнення</button>
-      </div>
-
-      <div id="depositPaymentStep" style="display:none;">
-        <div style="font-size:26px; font-weight:900; margin-bottom:8px;" id="payAmountText">100 ₴</div>
-        <div class="dep-info-card">
-          <div class="dep-card-label">КАРТКА ДЛЯ ОПЛАТИ</div>
-          <div class="dep-card-value" id="payCardNumber">0000 0000 0000 0000</div>
-          <button type="button" class="dep-copy-btn" onclick="copyDepositCard()">Копіювати</button>
-        </div>
-        <div class="dep-info-card">
-          <div class="dep-card-label">ID ЗАЯВКИ</div>
-          <div class="dep-card-value">#<span id="payTxId">0</span></div>
-        </div>
-        <div class="dep-timer-row"><span>Час до завершення</span><span id="reserveTimer">05:00</span></div>
-        <div class="dep-progress-wrap"><div class="dep-progress-bar" id="reserveProgressBar"></div></div>
-        <div class="dep-info-card">
-          <div class="dep-card-label">Квитанція</div>
-          <input type="file" id="receiptFileInput" accept="image/*,.pdf" style="display:none;" onchange="onReceiptSelected(this)" />
-          <button type="button" class="dep-copy-btn" onclick="document.getElementById('receiptFileInput').click()">Вибрати файл</button>
-          <div style="font-size:12px; color:#cbd5e1; margin-top:6px;" id="receiptFileName">Файл не вибрано</div>
-        </div>
-        <button type="button" class="dep-paid-btn" id="confirmPaidBtn" onclick="confirmDepositPaid()">Я ОПЛАТИВ</button>
-        <button type="button" class="dep-cancel-btn" onclick="cancelDepositOrder(true)">СКАСУВАТИ</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="withdrawModal">
-    <div class="modal">
-      <div class="modal-head"><h3>Виведення коштів</h3><button class="close-btn" onclick="closeModals()">✕</button></div>
-      <div class="dep-info-card" style="text-align:center;">Поточний баланс: <b id="withdrawModalBalance">0</b> ₴</div>
-      <label class="cash-label">Сума виведення</label>
-      <input type="number" id="withdrawAmount" class="cash-input" value="200" min="100" />
-      <label class="cash-label">Номер картки</label>
-      <input type="text" id="newCardInput" class="cash-input" placeholder="1234 5678 9012 3456" maxlength="19" oninput="formatCardInput(this)" />
-      <button class="cash-primary-btn" id="createWithdrawBtn" onclick="createWithdraw()">Створити заявку на виведення</button>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="chatModal">
-    <div class="modal">
-      <div class="modal-head"><h3>Чат гравців</h3><button class="close-btn" onclick="closeModals()">✕</button></div>
-      <div class="chat-messages" id="chatBox"></div>
-      <div style="display:flex; gap:8px;">
-        <input class="input-field" id="chatInput" placeholder="Повідомлення..." onkeydown="if(event.key==='Enter') sendChat()" />
         <button style="padding:0 16px; border-radius:12px; border:none; background:var(--blue); color:#fff; font-weight:800;" onclick="sendChat()">➤</button>
       </div>
     </div>
@@ -786,7 +401,7 @@
     }
 
     const socket = io();
-    let allRooms = { trinka: new Array(), blind: new Array() };
+    let allRooms = { trinka: [], blind: [] };
     let currentCat = 'trinka';
     let currentPage = 1;
     let balance = 0;
@@ -797,7 +412,7 @@
     let currentDepositTxId = null;
     let currentDepositAmount = 0;
 
-    const defaultAvatars = Array.of(
+    const defaultAvatars = [
       '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#2dd4bf"/><circle cx="50" cy="48" r="24" fill="#e0a986"/><path d="M26 42 Q50 18 74 42" fill="#4b3621"/><rect x="31" y="42" width="16" height="12" rx="4" fill="#fff" stroke="#111" stroke-width="2.5"/><rect x="53" y="42" width="16" height="12" rx="4" fill="#fff" stroke="#111" stroke-width="2.5"/><circle cx="39" cy="48" r="3" fill="#111"/><circle cx="61" cy="48" r="3" fill="#111"/><path d="M36 60 Q50 54 64 60 Q50 65 36 60" fill="#3b2818"/><path d="M20 95 Q50 74 80 95" fill="#9ca3af"/></svg>',
       '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#f43f5e"/><circle cx="50" cy="50" r="24" fill="#f1c27d"/><path d="M24 45 Q50 15 76 45" fill="#5c3a21"/><circle cx="40" cy="48" r="5" fill="#fff"/><circle cx="60" cy="48" r="5" fill="#fff"/><circle cx="40" cy="48" r="2" fill="#000"/><circle cx="60" cy="48" r="2" fill="#000"/><path d="M20 95 Q50 74 80 95" fill="#facc15"/></svg>',
       '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#fbbf24"/><circle cx="50" cy="50" r="24" fill="#e0a986"/><circle cx="40" cy="47" r="6" fill="#fff" stroke="#b45309" stroke-width="2"/><circle cx="60" cy="47" r="6" fill="#fff" stroke="#b45309" stroke-width="2"/><path d="M36 62 Q50 70 64 62" fill="#d97706"/><path d="M20 95 Q50 74 80 95" fill="#38bdf8"/></svg>',
@@ -806,21 +421,21 @@
       '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#64748b"/><circle cx="50" cy="50" r="24" fill="#f1c27d"/><rect x="30" y="26" width="40" height="12" rx="6" fill="#fff"/><rect x="32" y="44" width="36" height="9" rx="3" fill="#0f172a"/><path d="M20 95 Q50 74 80 95" fill="#334155"/></svg>',
       '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#10b981"/><circle cx="50" cy="50" r="24" fill="#c68642"/><circle cx="30" cy="36" r="10" fill="#ec4899"/><circle cx="70" cy="36" r="10" fill="#ec4899"/><path d="M20 95 Q50 74 80 95" fill="#f97316"/></svg>',
       '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#3b82f6"/><circle cx="50" cy="50" r="24" fill="#e0a986"/><path d="M30 56 Q50 76 70 56" fill="#4b3621"/><circle cx="40" cy="46" r="3" fill="#000"/><circle cx="60" cy="46" r="3" fill="#000"/><path d="M20 95 Q50 74 80 95" fill="#22c55e"/></svg>'
-    );
+    ];
     let currentAvatarCode = 'preset_0';
     let selectedAvatarIdx = 0;
     let hasPremiumAvatar = false;
-    let ownedDecks = Array.of(1);
+    let ownedDecks =;
     let activeDeck = 1;
-    let allTransactions = new Array();
-    let recentWinners = new Array();
-    let dailyTopWinners = new Array();
+    let allTransactions = [];
+    let recentWinners = [];
+    let dailyTopWinners = [];
 
     function renderAvatarMarkup(code) {
       if (!code || code.startsWith('preset_')) {
         const parts = (code || 'preset_0').split('_');
         const idx = parseInt(parts.pop(), 10) || 0;
-        return defaultAvatars.at(idx) || defaultAvatars.at(0);
+        return defaultAvatars[idx] || defaultAvatars[0];
       }
       return '<img src="' + code + '" alt="avatar" />';
     }
@@ -829,11 +444,11 @@
       const html = renderAvatarMarkup(currentAvatarCode);
       document.getElementById('headerAvatar').innerHTML = html;
       document.getElementById('profileBigAvatar').innerHTML = html;
-      document.getElementById('premPreviewAvatar').innerHTML = defaultAvatars.at(0);
+      document.getElementById('premPreviewAvatar').innerHTML = defaultAvatars[0];
     }
     updateAvatarEverywhere();
 
-    const wheelSectors = Array.of('X4', 'X0', 'X2', 'X4', 'X6', 'X8', '0X', 'X2');
+    const wheelSectors = ['X4', 'X0', 'X2', 'X4', 'X6', 'X8', '0X', 'X2'];
     const wheelDisk = document.getElementById('wheelDisk');
     wheelSectors.forEach((lbl, idx) => {
       const span = document.createElement('span');
@@ -898,6 +513,7 @@
     socket.on('vipBonusClaimed', (data) => {
       showBottomToast('Заявку на ' + data.amount + ' ₴ (' + data.tierName + ') відправлено адміну!');
     });
+
     socket.on('onlineCount', (cnt) => {
       document.getElementById('onlineCount').textContent = cnt + ' онлайн';
     });
@@ -914,7 +530,7 @@
       document.getElementById('profRefBalance').textContent = p.refBalance || 0;
       currentAvatarCode = p.avatar || 'preset_0';
       hasPremiumAvatar = !!p.hasPremiumAvatar;
-      ownedDecks = p.ownedDecks || Array.of(1);
+      ownedDecks = p.ownedDecks ||;
       activeDeck = p.activeDeck || 1;
       updateAvatarEverywhere();
       updateDecksUI();
@@ -923,7 +539,6 @@
         document.getElementById('uploadGalleryBtn').style.display = 'block';
       }
     });
-
     socket.on('premiumAvatarUnlocked', () => {
       hasPremiumAvatar = true;
       document.getElementById('buyPremBtn').style.display = 'none';
@@ -995,7 +610,7 @@
         '</div>';
 
       if (dailyTopWinners.length > 0) {
-        document.getElementById('topWinnerSingle').innerHTML = rowHtml(dailyTopWinners[0]);
+        document.getElementById('topWinnerSingle').innerHTML = rowHtml(dailyTopWinners.at(0));
         document.getElementById('topWinnersFullList').innerHTML = dailyTopWinners.slice(0, 5).map(rowHtml).join('');
       } else {
         document.getElementById('topWinnerSingle').innerHTML = '<div style="color:#9ca3af;font-size:13px;padding:10px;">Сьогодні переможців ще немає</div>';
@@ -1006,8 +621,8 @@
     socket.on('initData', (data) => {
       allRooms = data.rooms;
       document.getElementById('onlineCount').textContent = data.online + ' онлайн';
-      recentWinners = data.recentWinners || [];
-      dailyTopWinners = data.dailyTopWinners || [];
+      recentWinners = data.recentWinners || new Array();
+      dailyTopWinners = data.dailyTopWinners || new Array();
       renderWinnersFeed();
       renderTopWinners();
       renderRooms();
@@ -1016,12 +631,12 @@
     });
 
     socket.on('recentWinnersUpdated', (list) => {
-      recentWinners = list || [];
+      recentWinners = list || new Array();
       renderWinnersFeed();
     });
 
     socket.on('topWinnersUpdated', (list) => {
-      dailyTopWinners = list || [];
+      dailyTopWinners = list || new Array();
       renderTopWinners();
     });
 
@@ -1056,13 +671,14 @@
       socket.emit('updateAvatar', { userId, avatar: currentAvatarCode });
       showBottomToast('Аватар змінено!');
     }
+
     function buyGalleryFeature() {
       if (balance < 100) return notifyUser('Недостатньо коштів! Потрібно 100 ₴');
       socket.emit('buyPremiumAvatar', { userId });
     }
 
     function handleGalleryUpload(e) {
-      const file = e.target.files ? e.target.files[0] : null;
+      const file = e.target.files ? e.target.files.item(0) : null;
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (ev) => {
@@ -1102,7 +718,7 @@
     }
 
     socket.on('transactionsLoaded', (rows) => {
-      allTransactions = rows || [];
+      allTransactions = rows || new Array();
       renderFinanceList('all');
     });
 
@@ -1148,13 +764,18 @@
       document.getElementById('wheelStatusText').textContent = err;
     });
 
-    socket.on('wheelResult', () => {
+    socket.on('wheelResult', (data) => {
       wheelSpins += 5;
-      const deg = wheelSpins * 360 - 45;
+      const sectorIdx = typeof data.sectorIndex === 'number' ? data.sectorIndex : 1;
+      const deg = wheelSpins * 360 - (sectorIdx * 45);
       wheelDisk.style.transform = 'rotate(' + deg + 'deg)';
       setTimeout(() => {
         isWheelSpinning = false;
-        document.getElementById('wheelStatusText').textContent = 'Випало X0 — виграш 0 ₴';
+        const win = Number(data.winAmount) || 0;
+        document.getElementById('wheelStatusText').textContent =
+          win > 0
+            ? ('🎉 Випало ' + data.label + ' — ваш виграш ' + win + ' ₴!')
+            : ('Випало ' + data.label + ' — спробуйте ще раз!');
       }, 3300);
     });
 
@@ -1190,7 +811,7 @@
     function changePage(p) { currentPage = p; renderRooms(); }
 
     function renderRooms() {
-      const list = allRooms[currentCat] || [];
+      const list = allRooms[currentCat] || new Array();
       const perPage = 6;
       const totalPages = Math.ceil(list.length / perPage);
       document.getElementById('pagination').style.display = totalPages > 1 ? 'flex' : 'none';
@@ -1229,9 +850,7 @@
       socket.emit('playerReady');
     }
 
-    socket.on('notYourTurn', () => {
-      showBottomToast('Не ваш хід, зачекайте!', true);
-    });
+    socket.on('notYourTurn', () => showBottomToast('Не ваш хід, зачекайте!', true));
 
     socket.on('turnTimerTick', (data) => {
       if (!activeTable) return;
@@ -1241,29 +860,18 @@
       if (timerEl) timerEl.textContent = data.timeLeft + ' с';
     });
 
-    socket.on('tableState', (state) => {
-      activeTable = state;
-      renderTable(state);
-    });
+    socket.on('tableState', (state) => { activeTable = state; renderTable(state); });
 
-    // Клік по своїх картах відкриває власні карти
     function onMyCardsClick() {
       if (!activeTable || activeTable.phase !== 'betting') return;
       const me = activeTable.players.find((p) => p.isMe);
-      if (me && me.isBlind) {
-        socket.emit('lookAtCards');
-      }
+      if (me && me.isBlind) socket.emit('lookAtCards');
     }
 
-    // Кнопка "Дивлюсь / Вскрити" вскриває суперників
     function onLookOrShowdownClick() {
       if (!activeTable || activeTable.phase !== 'betting') return;
-      if (activeTable.activePlayerId !== socket.id) {
-        return showBottomToast('Не ваш хід, зачекайте!', true);
-      }
-      if (!activeTable.canShowdown) {
-        return showBottomToast('Вскрити суперника можна після першого кола ставок!', true);
-      }
+      if (activeTable.activePlayerId !== socket.id) return showBottomToast('Не ваш хід, зачекайте!', true);
+      if (!activeTable.canShowdown) return showBottomToast('Вскрити суперника можна після першого кола ставок!', true);
       sendAction('showdown');
     }
 
@@ -1298,14 +906,25 @@
         const isActive = (state.phase === 'betting' && p.id === state.activePlayerId);
         const shortName = p.isMe ? 'Ви ' + p.name.slice(0, 9) : p.name;
         const topBadge = p.badge ? '<div class="seat-badge-top">' + p.badge + '</div>' : '';
-        const oppFan = (!p.isMe && state.phase === 'betting' && p.status !== 'fold')
-          ? '<div class="opp-cards-fan"><div class="card-back-mini"></div><div class="card-back-mini"></div><div class="card-back-mini"></div></div>' : '';
+
+        let oppFan = '';
+        if (!p.isMe && p.status !== 'fold') {
+          if (state.phase === 'winner' && p.cards && p.cards.length) {
+            oppFan = '<div class="opp-cards-fan" style="top:-22px;">' +
+              p.cards.map(c => '<div style="background:#fff;color:' + ((c.suit==='♥'||c.suit==='♦')?'#dc2626':'#111') + ';font-size:10px;font-weight:900;padding:2px 4px;border-radius:4px;border:1px solid #cbd5e1;margin:0 1px;">' + c.rank + c.suit + '</div>').join('') +
+            '</div>';
+          } else if (state.phase === 'betting') {
+            oppFan = '<div class="opp-cards-fan"><div class="card-back-mini"></div><div class="card-back-mini"></div><div class="card-back-mini"></div></div>';
+          }
+        }
         const turnPill = isActive
           ? '<div class="seat-timer-pill">🕒 <span id="activeSeatTimerVal">' + (state.timeLeft || 10) + ' с</span></div>' : '';
 
         let subPill = '';
         if (state.phase === 'waiting' || state.phase === 'ready_check') {
           subPill = '<div class="seat-bet-pill" style="color:' + (p.isReady ? '#4ade80' : '#9ca3af') + ';">' + (p.isReady ? '✓ Готовий' : '• Очікує') + '</div>';
+        } else if (state.phase === 'winner' && p.points > 0) {
+          subPill = '<div class="seat-bet-pill" style="color:#4ade80;">Очки: ' + p.points + '</div>';
         } else {
           subPill = '<div class="seat-bet-pill"><span style="color:#eab308;">₴</span> ' + p.bet + ' ₴</div>';
         }
@@ -1318,6 +937,7 @@
           subPill +
         '</div>';
       }).join('');
+
       const waitBox = document.getElementById('centerWaitingBox');
       const readyBtn = document.getElementById('btnPlayerReady');
       const potBox = document.getElementById('centerPotBox');
@@ -1336,11 +956,9 @@
         document.getElementById('waitingLabelText').textContent = 'Чекаємо на гравців (2–11)...';
       } else if (state.phase === 'ready_check') {
         waitBox.style.display = 'block';
-        if (state.readyCountdown > 0) {
-          document.getElementById('waitingLabelText').textContent = 'Старт роздачі через ' + state.readyCountdown + ' с...';
-        } else {
-          document.getElementById('waitingLabelText').textContent = 'Натисніть «ГОТОВО» для участі';
-        }
+        document.getElementById('waitingLabelText').textContent = state.readyCountdown > 0
+          ? ('Старт роздачі через ' + state.readyCountdown + ' с...')
+          : 'Натисніть «ГОТОВО» для участі';
         readyBtn.style.display = 'inline-block';
         readyBtn.disabled = !!(me && me.isReady);
         readyBtn.textContent = (me && me.isReady) ? 'Ви готові ✓' : 'ГОТОВО';
@@ -1370,9 +988,7 @@
 
     function sendAction(type) {
       if (!activeTable || activeTable.phase !== 'betting') return;
-      if (activeTable.activePlayerId !== socket.id) {
-        return showBottomToast('Не ваш хід, зачекайте!', true);
-      }
+      if (activeTable.activePlayerId !== socket.id) return showBottomToast('Не ваш хід, зачекайте!', true);
       const me = activeTable.players.find((p) => p.isMe);
       const unitCost = (me && me.isBlind) ? activeTable.blindBet : activeTable.openBet;
       let cost = 0;
@@ -1444,13 +1060,13 @@
     }
 
     function onReceiptSelected(input) {
-      const selectedFile = input.files && input.files.length ? input.files[0] : null;
+      const selectedFile = input.files && input.files.length ? input.files.item(0) : null;
       document.getElementById('receiptFileName').textContent = selectedFile ? selectedFile.name : 'Файл не вибрано';
     }
 
     function confirmDepositPaid() {
       const fileInput = document.getElementById('receiptFileInput');
-      const file = fileInput.files && fileInput.files.length ? fileInput.files[0] : null;
+      const file = fileInput.files && fileInput.files.length ? fileInput.files.item(0) : null;
       if (!file) return notifyUser("Обов'язково додайте квитанцію!");
       const reader = new FileReader();
       reader.onload = (e) => {
@@ -1511,6 +1127,7 @@
       showBottomToast('Заявку #' + data.txId + ' на виведення створено!');
     });
 
+    function showBottomToast(msg, isWarn) {
     function showBottomToast(msg, isWarn) {
       const toast = document.getElementById('bottomToast');
       toast.textContent = msg;
