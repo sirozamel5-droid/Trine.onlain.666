@@ -348,19 +348,21 @@ recentWinners,
 dailyTopWinners
 });
 socket.on('authUser', async ({ userId, userName }) => {
-if (!userId) return;
-const uid = String(userId);
-socket.join('user_' + uid);
-if (!pool) return socket.emit('balanceUpdated', 0);
-const res = await pool.query(
-INSERT INTO users (user_id, name, balance, frozen, avatar, has_premium_avatar, owned_decks, active_deck) VALUES ($1, $2, 0, 0, 'preset_0', FALSE, '[1]', 1) ON CONFLICT (user_id) DO UPDATE SET name = $2 RETURNING balance, avatar, has_premium_avatar, owned_decks, active_deck,
-[uid, userName || 'Гравець']
-);
-const row = res.rows[0];
-socket.emit('balanceUpdated', row.balance);
-socket.emit('profileLoaded', {
-avatar: row.avatar || 'preset_0',
-hasPremiumAvatar: Boolean(row.has_premium_avatar),
+  if (!userId) return;
+  const uid = String(userId);
+  socket.join('user_' + uid);
+  if (!pool) return socket.emit('balanceUpdated', 0);
+
+  const res = await pool.query(
+    `INSERT INTO users (user_id, name, balance, frozen, avatar, has_premium_avatar, owned_decks, active_deck) VALUES ($1, $2, 0, 0, 'preset_0', FALSE, '[1]', 1) ON CONFLICT (user_id) DO UPDATE SET name = $2 RETURNING balance, avatar, has_premium_avatar, owned_decks, active_deck`,
+    [uid, userName || 'Гравець']
+  );
+
+  const row = res.rows[0];
+  socket.emit('balanceUpdated', row.balance);
+  socket.emit('profileLoaded', {
+    avatar: row.avatar || 'preset_0',
+    hasPremiumAvatar: Boolean(row.has_premium_avatar),
 ownedDecks: JSON.parse(row.owned_decks || '[1]'),
 activeDeck: row.active_deck || 1
 });
