@@ -36,6 +36,7 @@
     }
 
     #lobbyScreen { padding-bottom: 84px; }
+
     .header {
       display: flex;
       align-items: center;
@@ -167,7 +168,6 @@
       z-index: 105; cursor: pointer; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.75);
     }
     .chat-red-dot { position: absolute; top: -3px; right: -3px; width: 9px; height: 9px; border-radius: 50%; background: #ef4444; }
-
     /* СТОРІНКА ПРОФІЛЮ */
     .profile-page {
       position: fixed; inset: 0; background: #12151c; z-index: 95; display: none;
@@ -215,8 +215,7 @@
     .tx-badge-success { background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid #22c55e; padding: 2px 8px; border-radius: 8px; font-weight: 700; }
     .tx-badge-rejected { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid #ef4444; padding: 2px 8px; border-radius: 8px; font-weight: 700; }
     .tx-badge-gray { background: #262b36; color: #e2e8f0; padding: 2px 8px; border-radius: 8px; font-weight: 700; }
-
-    /* МОДАЛЬНІ ВІКНА */
+    /* МОДАЛЬНІ ВІКНА ТА КОЛЕСО ФОРТУНИ */
     .modal-overlay {
       position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); z-index: 200;
       display: none; align-items: center; justify-content: center; padding: 14px;
@@ -658,6 +657,7 @@
     </div>
   </div>
 
+  <!-- МОДАЛЬНІ ВІКНА -->
   <div class="modal-overlay" id="wheelModal">
     <div class="modal" style="text-align:center;">
       <div class="modal-head"><h3>Колесо фортуни</h3><button class="close-btn" onclick="closeModals()">✕</button></div>
@@ -774,7 +774,7 @@
     }
 
     const socket = io();
-    let allRooms = { trinka: [], blind: [] };
+    let allRooms = { trinka: new Array(), blind: new Array() };
     let currentCat = 'trinka';
     let currentPage = 1;
     let balance = 0;
@@ -785,7 +785,7 @@
     let currentDepositTxId = null;
     let currentDepositAmount = 0;
 
-    const defaultAvatars = [
+    const defaultAvatars = Array.of(
       '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#2dd4bf"/><circle cx="50" cy="48" r="24" fill="#e0a986"/><path d="M26 42 Q50 18 74 42" fill="#4b3621"/><rect x="31" y="42" width="16" height="12" rx="4" fill="#fff" stroke="#111" stroke-width="2.5"/><rect x="53" y="42" width="16" height="12" rx="4" fill="#fff" stroke="#111" stroke-width="2.5"/><circle cx="39" cy="48" r="3" fill="#111"/><circle cx="61" cy="48" r="3" fill="#111"/><path d="M36 60 Q50 54 64 60 Q50 65 36 60" fill="#3b2818"/><path d="M20 95 Q50 74 80 95" fill="#9ca3af"/></svg>',
       '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#f43f5e"/><circle cx="50" cy="50" r="24" fill="#f1c27d"/><path d="M24 45 Q50 15 76 45" fill="#5c3a21"/><circle cx="40" cy="48" r="5" fill="#fff"/><circle cx="60" cy="48" r="5" fill="#fff"/><circle cx="40" cy="48" r="2" fill="#000"/><circle cx="60" cy="48" r="2" fill="#000"/><path d="M20 95 Q50 74 80 95" fill="#facc15"/></svg>',
       '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#fbbf24"/><circle cx="50" cy="50" r="24" fill="#e0a986"/><circle cx="40" cy="47" r="6" fill="#fff" stroke="#b45309" stroke-width="2"/><circle cx="60" cy="47" r="6" fill="#fff" stroke="#b45309" stroke-width="2"/><path d="M36 62 Q50 70 64 62" fill="#d97706"/><path d="M20 95 Q50 74 80 95" fill="#38bdf8"/></svg>',
@@ -794,21 +794,21 @@
       '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#64748b"/><circle cx="50" cy="50" r="24" fill="#f1c27d"/><rect x="30" y="26" width="40" height="12" rx="6" fill="#fff"/><rect x="32" y="44" width="36" height="9" rx="3" fill="#0f172a"/><path d="M20 95 Q50 74 80 95" fill="#334155"/></svg>',
       '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#10b981"/><circle cx="50" cy="50" r="24" fill="#c68642"/><circle cx="30" cy="36" r="10" fill="#ec4899"/><circle cx="70" cy="36" r="10" fill="#ec4899"/><path d="M20 95 Q50 74 80 95" fill="#f97316"/></svg>',
       '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#3b82f6"/><circle cx="50" cy="50" r="24" fill="#e0a986"/><path d="M30 56 Q50 76 70 56" fill="#4b3621"/><circle cx="40" cy="46" r="3" fill="#000"/><circle cx="60" cy="46" r="3" fill="#000"/><path d="M20 95 Q50 74 80 95" fill="#22c55e"/></svg>'
-    ];
+    );
     let currentAvatarCode = 'preset_0';
     let selectedAvatarIdx = 0;
     let hasPremiumAvatar = false;
-    let ownedDecks =;
+    let ownedDecks = Array.of(1);
     let activeDeck = 1;
-    let allTransactions = [];
-    let recentWinners = [];
-    let dailyTopWinners = [];
+    let allTransactions = new Array();
+    let recentWinners = new Array();
+    let dailyTopWinners = new Array();
 
     function renderAvatarMarkup(code) {
       if (!code || code.startsWith('preset_')) {
         const parts = (code || 'preset_0').split('_');
         const idx = parseInt(parts.pop(), 10) || 0;
-        return defaultAvatars[idx] || defaultAvatars[0];
+        return defaultAvatars.at(idx) || defaultAvatars.at(0);
       }
       return '<img src="' + code + '" alt="avatar" />';
     }
@@ -817,11 +817,11 @@
       const html = renderAvatarMarkup(currentAvatarCode);
       document.getElementById('headerAvatar').innerHTML = html;
       document.getElementById('profileBigAvatar').innerHTML = html;
-      document.getElementById('premPreviewAvatar').innerHTML = defaultAvatars[0];
+      document.getElementById('premPreviewAvatar').innerHTML = defaultAvatars.at(0);
     }
     updateAvatarEverywhere();
 
-    const wheelSectors = ['X4', 'X0', 'X2', 'X4', 'X6', 'X8', '0X', 'X2'];
+    const wheelSectors = Array.of('X4', 'X0', 'X2', 'X4', 'X6', 'X8', '0X', 'X2');
     const wheelDisk = document.getElementById('wheelDisk');
     wheelSectors.forEach((lbl, idx) => {
       const span = document.createElement('span');
@@ -859,7 +859,7 @@
       document.getElementById('profRefBalance').textContent = p.refBalance || 0;
       currentAvatarCode = p.avatar || 'preset_0';
       hasPremiumAvatar = !!p.hasPremiumAvatar;
-      ownedDecks = p.ownedDecks ||;
+      ownedDecks = p.ownedDecks || Array.of(1);
       activeDeck = p.activeDeck || 1;
       updateAvatarEverywhere();
       updateDecksUI();
@@ -884,7 +884,7 @@
     });
 
     function updateDecksUI() {
-      [1, 2, 3].forEach((id) => {
+      Array.of(1, 2, 3).forEach((id) => {
         const btn = document.getElementById('deckBtn' + id);
         if (!btn) return;
         if (id === activeDeck) {
@@ -928,7 +928,6 @@
       ).join('');
     }
     setInterval(renderWinnersFeed, 1000);
-
     function renderTopWinners() {
       const rowHtml = (item) =>
         '<div class="top-winner-row">' +
@@ -997,5 +996,472 @@
 
     function confirmStandardAvatar() {
       currentAvatarCode = 'preset_' + selectedAvatarIdx;
+      updateAvatarEverywhere();
+      socket.emit('updateAvatar', { userId, avatar: currentAvatarCode });
+      showBottomToast('Аватар змінено!');
+    }
 
+    function buyGalleryFeature() {
+      if (balance < 100) return notifyUser('Недостатньо коштів! Потрібно 100 ₴');
+      socket.emit('buyPremiumAvatar', { userId });
+    }
 
+    function handleGalleryUpload(e) {
+      const file = e.target.files ? e.target.files[0] : null;
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        currentAvatarCode = ev.target.result;
+        updateAvatarEverywhere();
+        socket.emit('updateAvatar', { userId, avatar: currentAvatarCode });
+        showBottomToast('Фото з галереї встановлено!');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function editProfileName() {
+      const n = prompt('Введіть нове імʼя:', userName);
+      if (n && n.trim()) {
+        userName = n.trim();
+        document.getElementById('profileUserName').textContent = userName;
+        socket.emit('authUser', { userId, userName });
+      }
+    }
+
+    function copyReferralLink() {
+      const link = 'https://t.me_' + userId;
+      navigator.clipboard?.writeText(link);
+      showBottomToast('Реферальне посилання скопійовано!');
+    }
+
+    function transferToOtherUser() {
+      const target = prompt('Введіть ID отримувача:');
+      const sum = Number(prompt('Сума переказу (₴):'));
+      if (target && sum > 0 && sum <= balance) {
+        socket.emit('changeBalance', { userId, delta: -sum });
+        socket.emit('changeBalance', { userId: target.replace('#', ''), delta: sum });
+        showBottomToast('Переказано ' + sum + ' ₴!');
+      } else if (sum > balance) {
+        notifyUser('Недостатньо коштів!');
+      }
+    }
+
+    socket.on('transactionsLoaded', (rows) => {
+      allTransactions = rows || [];
+      renderFinanceList('all');
+    });
+
+    function filterFinance(st, el) {
+      document.querySelectorAll('.fin-tab').forEach((t) => t.classList.remove('active'));
+      if (el) el.classList.add('active');
+      renderFinanceList(st);
+    }
+
+    function renderFinanceList(filter) {
+      const list = document.getElementById('financeList');
+      const items = allTransactions.filter((t) => filter === 'all' || t.status === filter);
+      if (!items.length) {
+        list.innerHTML = '<div style="text-align:center;color:#9ca3af;font-size:13px;padding:12px;">Заявок поки немає</div>';
+        return;
+      }
+      list.innerHTML = items.map((tx) => {
+        const dt = new Date(tx.created_at).toLocaleString('uk-UA');
+        const opName = tx.type === 'withdraw' ? 'Вивід' : 'Депозит';
+        const stBadge = tx.status === 'approved'
+          ? '<span class="tx-badge-success">Успішно</span>'
+          : (tx.status === 'rejected' ? '<span class="tx-badge-rejected">Відхилено</span>' : '<span class="tx-badge-gray">Очікує</span>');
+        return '<div class="tx-card">' +
+          '<div class="tx-row"><span>ID заявки</span><b>#' + tx.id + '</b></div>' +
+          '<div class="tx-row"><span>Вид операції</span><span class="tx-badge-gray">' + opName + '</span></div>' +
+          '<div class="tx-row"><span>Сума</span><span class="tx-badge-gray">' + tx.amount + ' ₴</span></div>' +
+          '<div class="tx-row"><span>Статус</span>' + stBadge + '</div>' +
+          '<div class="tx-row"><span>Дата створення</span><b>' + dt + '</b></div>' +
+        '</div>';
+      }).join('');
+    }
+    function spinWheelWithBet(bet) {
+      if (isWheelSpinning) return;
+      if (balance < bet) return notifyUser('Недостатньо коштів на балансі!');
+      isWheelSpinning = true;
+      document.getElementById('wheelStatusText').textContent = 'Крутимо...';
+      socket.emit('spinWheel', { userId, bet });
+    }
+
+    socket.on('wheelError', (err) => {
+      isWheelSpinning = false;
+      document.getElementById('wheelStatusText').textContent = err;
+    });
+
+    socket.on('wheelResult', () => {
+      wheelSpins += 5;
+      const deg = wheelSpins * 360 - 45;
+      wheelDisk.style.transform = 'rotate(' + deg + 'deg)';
+      setTimeout(() => {
+        isWheelSpinning = false;
+        document.getElementById('wheelStatusText').textContent = 'Випало X0 — виграш 0 ₴';
+      }, 3300);
+    });
+
+    socket.on('updateRooms', (rooms) => { allRooms = rooms; renderRooms(); });
+    socket.on('newChatMessage', appendChat);
+
+    function appendChat(entry) {
+      const box = document.getElementById('chatBox');
+      const div = document.createElement('div');
+      div.className = 'chat-msg';
+      div.innerHTML = '<b>' + entry.user + ':</b> ' + entry.text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendChat() {
+      const input = document.getElementById('chatInput');
+      if (!input.value.trim()) return;
+      socket.emit('chatMessage', { user: userName, text: input.value.trim() });
+      input.value = '';
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModals() { document.querySelectorAll('.modal-overlay').forEach((m) => m.classList.remove('open')); }
+
+    function switchCategory(cat, el) {
+      currentCat = cat;
+      currentPage = 1;
+      document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+      el.classList.add('active');
+      renderRooms();
+    }
+    function changePage(p) { currentPage = p; renderRooms(); }
+
+    function renderRooms() {
+      const list = allRooms[currentCat] || [];
+      const perPage = 6;
+      const totalPages = Math.ceil(list.length / perPage);
+      document.getElementById('pagination').style.display = totalPages > 1 ? 'flex' : 'none';
+      document.getElementById('p1').classList.toggle('active', currentPage === 1);
+      document.getElementById('p2').classList.toggle('active', currentPage === 2);
+      const slice = list.slice((currentPage - 1) * perPage, currentPage * perPage);
+      document.getElementById('roomsGrid').innerHTML = slice.map((r) =>
+        '<div class="room-card">' +
+          '<div class="room-title">' + r.name + ' ' + r.suit + '</div>' +
+          '<div class="room-players">👥 ' + r.players + '/11</div>' +
+          '<div class="room-limits">' +
+            '<div><span class="limit-label">min:</span><span class="limit-val">' + r.min + ' ₴</span></div>' +
+            '<div><span class="limit-label">max:</span><span class="limit-val">' + r.max + ' ₴</span></div>' +
+          '</div>' +
+          '<button class="btn-enter" onclick="enterRoom(\'' + r.id + '\', ' + r.min + ')">УВІЙТИ</button>' +
+        '</div>'
+      ).join('');
+    }
+
+    function enterRoom(roomId, minBet) {
+      if (balance < minBet) return notifyUser('Мінімальний вхід: ' + minBet + ' ₴. Натисніть «Поповнити».');
+      socket.emit('joinRoom', { category: currentCat, roomId, userName, avatar: currentAvatarCode });
+      document.getElementById('lobbyScreen').style.display = 'none';
+      document.getElementById('gameScreen').classList.add('active');
+    }
+
+    function exitTable() {
+      if (activeTable) { socket.emit('leaveRoom'); activeTable = null; }
+      document.getElementById('gameScreen').classList.remove('active');
+      document.getElementById('lobbyScreen').style.display = 'block';
+    }
+
+    function sendReady() {
+      document.getElementById('btnPlayerReady').disabled = true;
+      document.getElementById('btnPlayerReady').textContent = 'Очікуємо...';
+      socket.emit('playerReady');
+    }
+
+    socket.on('notYourTurn', () => {
+      showBottomToast('Не ваш хід, зачекайте!', true);
+    });
+
+    socket.on('turnTimerTick', (data) => {
+      if (!activeTable) return;
+      activeTable.activePlayerId = data.activePlayerId;
+      activeTable.timeLeft = data.timeLeft;
+      const timerEl = document.getElementById('activeSeatTimerVal');
+      if (timerEl) timerEl.textContent = data.timeLeft + ' с';
+    });
+
+    socket.on('tableState', (state) => {
+      activeTable = state;
+      renderTable(state);
+    });
+
+    function onMyCardsClick() {
+      if (!activeTable || activeTable.phase !== 'betting') return;
+      const me = activeTable.players.find((p) => p.isMe);
+      if (me && me.isBlind) {
+        socket.emit('lookAtCards');
+      }
+    }
+
+    function renderCardHTML(c) {
+      const isRed = c.suit === '♥' || c.suit === '♦';
+      return '<div class="playing-card ' + (isRed ? 'red' : '') + '"><div>' + c.rank + '</div><div style="text-align:center;font-size:18px;">' + c.suit + '</div></div>';
+    }
+    function renderTable(state) {
+      const me = state.players.find((p) => p.isMe);
+      const isMyTurn = (state.phase === 'betting' && state.activePlayerId === socket.id);
+      const unitCost = (me && me.isBlind) ? state.blindBet : state.openBet;
+
+      document.getElementById('potAmount').textContent = state.pot;
+      document.getElementById('btnCallVal').textContent = '+' + unitCost + ' ₴';
+      document.getElementById('btnRaiseVal').textContent = '+' + (unitCost * 2) + ' ₴';
+      document.getElementById('btnAllinVal').textContent = '+' + state.maxBet + ' ₴';
+
+      const betActions = document.getElementById('bettingActions');
+      if (isMyTurn) betActions.classList.remove('not-my-turn');
+      else betActions.classList.add('not-my-turn');
+
+      const total = state.players.length || 1;
+      document.getElementById('seatsContainer').innerHTML = state.players.map((p) => {
+        const angleDeg = 90 + (360 / total) * p.seatIndex;
+        const rad = (angleDeg * Math.PI) / 180;
+        const x = 50 + 50 * Math.cos(rad);
+        const y = 50 + 48 * Math.sin(rad);
+
+        const isActive = (state.phase === 'betting' && p.id === state.activePlayerId);
+        const shortName = p.isMe ? 'Ви ' + p.name.slice(0, 9) : p.name;
+        const topBadge = p.badge ? '<div class="seat-badge-top">' + p.badge + '</div>' : '';
+        const oppFan = (!p.isMe && state.phase === 'betting' && p.status !== 'fold')
+          ? '<div class="opp-cards-fan"><div class="card-back-mini"></div><div class="card-back-mini"></div><div class="card-back-mini"></div></div>' : '';
+        const turnPill = isActive
+          ? '<div class="seat-timer-pill">🕒 <span id="activeSeatTimerVal">' + (state.timeLeft || 10) + ' с</span></div>' : '';
+
+        let subPill = '';
+        if (state.phase === 'waiting' || state.phase === 'ready_check') {
+          subPill = '<div class="seat-bet-pill" style="color:' + (p.isReady ? '#4ade80' : '#9ca3af') + ';">' + (p.isReady ? '✓ Готовий' : '• Очікує') + '</div>';
+        } else {
+          subPill = '<div class="seat-bet-pill"><span style="color:#eab308;">₴</span> ' + p.bet + ' ₴</div>';
+        }
+
+        return '<div class="seat ' + (p.isMe ? 'is-me ' : '') + (isActive ? 'active-turn' : '') + '" style="left:' + x + '%;top:' + y + '%;">' +
+          topBadge +
+          '<div class="seat-avatar-wrap">' + oppFan + '<div class="seat-avatar">' + renderAvatarMarkup(p.avatar) + '</div></div>' +
+          turnPill +
+          '<div class="seat-name">' + shortName + '</div>' +
+          subPill +
+        '</div>';
+      }).join('');
+
+      const waitBox = document.getElementById('centerWaitingBox');
+      const readyBtn = document.getElementById('btnPlayerReady');
+      const potBox = document.getElementById('centerPotBox');
+      const svaraBox = document.getElementById('centerSvaraBox');
+      const winnerBox = document.getElementById('centerWinnerBox');
+      const myHandArea = document.getElementById('myHandArea');
+      const tapHint = document.getElementById('tapLookHint');
+
+      waitBox.style.display = 'none'; readyBtn.style.display = 'none';
+      potBox.style.display = 'none'; svaraBox.style.display = 'none';
+      winnerBox.style.display = 'none'; betActions.style.display = 'none';
+      myHandArea.style.display = 'none'; tapHint.style.display = 'none';
+
+      if (state.phase === 'waiting') {
+        waitBox.style.display = 'block';
+        document.getElementById('waitingLabelText').textContent = 'Чекаємо на гравців (2–11)...';
+      } else if (state.phase === 'ready_check') {
+        waitBox.style.display = 'block';
+        if (state.readyCountdown > 0) {
+          document.getElementById('waitingLabelText').textContent = 'Старт роздачі через ' + state.readyCountdown + ' с...';
+        } else {
+          document.getElementById('waitingLabelText').textContent = 'Натисніть «ГОТОВО» для участі';
+        }
+        readyBtn.style.display = 'inline-block';
+        readyBtn.disabled = !!(me && me.isReady);
+        readyBtn.textContent = (me && me.isReady) ? 'Ви готові ✓' : 'ГОТОВО';
+      } else if (state.phase === 'betting') {
+        potBox.style.display = 'block';
+        if (me && me.status !== 'fold') {
+          betActions.style.display = 'grid';
+          myHandArea.style.display = 'flex';
+          if (me.isBlind) {
+            tapHint.style.display = 'block';
+            document.getElementById('myCardsFan').innerHTML = '<div class="playing-card back"></div><div class="playing-card back"></div><div class="playing-card back"></div>';
+            document.getElementById('myPointsBadge').textContent = 'В ТЕМНУ';
+          } else if (me.cards.length) {
+            document.getElementById('myCardsFan').innerHTML = me.cards.map(renderCardHTML).join('');
+            document.getElementById('myPointsBadge').textContent = me.points;
+          }
+        }
+      } else if (state.phase === 'svara') {
+        svaraBox.style.display = 'block';
+        document.getElementById('svaraEntryVal').textContent = state.svaraEntry;
+      } else if (state.phase === 'winner' && state.winner) {
+        winnerBox.style.display = 'flex';
+        document.getElementById('winAmountText').textContent = state.winner.amount;
+        document.getElementById('winName').textContent = state.winner.name;
+        if (state.winner.isMe && !state._rewarded) {
+          state._rewarded = true;
+          socket.emit('changeBalance', { userId, delta: state.winner.amount });
+        }
+      }
+    }
+
+    function sendAction(type) {
+      if (!activeTable || activeTable.phase !== 'betting') return;
+      if (activeTable.activePlayerId !== socket.id) {
+        return showBottomToast('Не ваш хід, зачекайте!', true);
+      }
+      const me = activeTable.players.find((p) => p.isMe);
+      const unitCost = (me && me.isBlind) ? activeTable.blindBet : activeTable.openBet;
+      let cost = 0;
+      if (type === 'call') cost = unitCost;
+      if (type === 'raise') cost = unitCost * 2;
+      if (type === 'allin') cost = activeTable.maxBet;
+      if (cost > balance) return notifyUser('Недостатньо коштів на балансі!');
+      if (cost > 0) socket.emit('changeBalance', { userId, delta: -cost });
+      socket.emit('playerAction', { action: type, amount: cost });
+    }
+
+    function acceptSvara() {
+      if (!activeTable) return;
+      const cost = activeTable.svaraEntry;
+      if (cost > balance) return notifyUser('Недостатньо коштів!');
+      socket.emit('changeBalance', { userId, delta: -cost });
+      socket.emit('joinSvara');
+    }
+
+    function openDepositModal() {
+      if (!currentDepositTxId) {
+        document.getElementById('depositPaymentStep').style.display = 'none';
+        document.getElementById('depositFormStep').style.display = 'block';
+      }
+      openModal('depositModal');
+    }
+
+    function selectPreset(btn, amount) {
+      document.querySelectorAll('.preset-btn').forEach((b) => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      document.getElementById('depositAmount').value = amount;
+    }
+
+    function createDeposit() {
+      const amount = Number(document.getElementById('depositAmount').value);
+      if (!amount || amount < 100 || amount % 100 !== 0) return notifyUser('Мінімальна сума: 100 ₴ (кратна 100 ₴)');
+      document.getElementById('createDepositBtn').disabled = true;
+      socket.emit('requestDeposit', { userId, userName, amount });
+    }
+
+    socket.on('depositCreated', (data) => {
+      document.getElementById('createDepositBtn').disabled = false;
+      currentDepositTxId = data.txId;
+      currentDepositAmount = data.amount;
+      document.getElementById('depositFormStep').style.display = 'none';
+      document.getElementById('depositPaymentStep').style.display = 'block';
+      document.getElementById('payTxId').textContent = data.txId;
+      document.getElementById('payAmountText').textContent = data.amount + ' ₴';
+      document.getElementById('payCardNumber').textContent = data.card;
+      startReserveTimer(300);
+    });
+
+    function startReserveTimer(sec) {
+      clearInterval(reserveTimerInterval);
+      let rem = sec;
+      reserveTimerInterval = setInterval(() => {
+        if (rem <= 0) { clearInterval(reserveTimerInterval); cancelDepositOrder(true); return; }
+        const m = String(Math.floor(rem / 60)).padStart(2, '0');
+        const s = String(rem % 60).padStart(2, '0');
+        document.getElementById('reserveTimer').textContent = m + ':' + s;
+        document.getElementById('reserveProgressBar').style.width = ((rem / sec) * 100) + '%';
+        rem -= 1;
+      }, 1000);
+    }
+
+    function copyDepositCard() {
+      navigator.clipboard?.writeText(document.getElementById('payCardNumber').textContent.replace(/\s+/g, ''));
+      showBottomToast('Номер картки скопійовано!');
+    }
+
+    function onReceiptSelected(input) {
+      const selectedFile = input.files && input.files.length ? input.files[0] : null;
+      document.getElementById('receiptFileName').textContent = selectedFile ? selectedFile.name : 'Файл не вибрано';
+    }
+
+    function confirmDepositPaid() {
+      const fileInput = document.getElementById('receiptFileInput');
+      const file = fileInput.files && fileInput.files.length ? fileInput.files[0] : null;
+      if (!file) return notifyUser("Обов'язково додайте квитанцію!");
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        socket.emit('confirmDeposit', {
+          txId: currentDepositTxId,
+          userId,
+          userName,
+          amount: currentDepositAmount,
+          fileName: file.name,
+          receiptBase64: e.target.result
+        });
+        clearInterval(reserveTimerInterval);
+        currentDepositTxId = null;
+        currentDepositAmount = 0;
+        fileInput.value = '';
+        document.getElementById('receiptFileName').textContent = 'Файл не вибрано';
+        document.getElementById('depositPaymentStep').style.display = 'none';
+        document.getElementById('depositFormStep').style.display = 'block';
+        closeModals();
+        showBottomToast('Заявку відправлено на перевірку!');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function cancelDepositOrder(showMsg) {
+      if (currentDepositTxId) {
+        socket.emit('cancelDeposit', { txId: currentDepositTxId });
+        currentDepositTxId = null;
+      }
+      clearInterval(reserveTimerInterval);
+      document.getElementById('depositPaymentStep').style.display = 'none';
+      document.getElementById('depositFormStep').style.display = 'block';
+      if (showMsg) showBottomToast('Заявку скасовано');
+    }
+
+    function openWithdrawModal() {
+      document.getElementById('withdrawModalBalance').textContent = balance;
+      openModal('withdrawModal');
+    }
+
+    function formatCardInput(input) {
+      const digits = input.value.replace(/\D/g, '').substring(0, 16);
+      input.value = digits.replace(/(\d{4})(?=\d)/g, '$1 ');
+    }
+
+    function createWithdraw() {
+      const amount = Number(document.getElementById('withdrawAmount').value);
+      const card = document.getElementById('newCardInput').value.trim();
+      if (amount < 100 || amount > balance) return notifyUser('Некоректна сума виведення!');
+      if (card.replace(/\s+/g, '').length < 16) return notifyUser('Введіть 16 цифр картки!');
+      socket.emit('requestWithdraw', { userId, userName, amount, card });
+    }
+
+    socket.on('withdrawCreated', (data) => {
+      document.getElementById('withdrawAmount').value = '';
+      document.getElementById('newCardInput').value = '';
+      closeModals();
+      showBottomToast('Заявку #' + data.txId + ' на виведення створено!');
+    });
+
+    socket.on('balanceUpdated', (newBal) => {
+      balance = Number(newBal) || 0;
+      const topBal = document.getElementById('userBalance');
+      if (topBal) topBal.textContent = balance;
+      const profBal = document.getElementById('profMainBalance');
+      if (profBal) profBal.textContent = balance;
+      const wdBal = document.getElementById('withdrawModalBalance');
+      if (wdBal) wdBal.textContent = balance;
+    });
+
+    function showBottomToast(msg, isWarn) {
+      const toast = document.getElementById('bottomToast');
+      toast.textContent = msg;
+      toast.className = 'bottom-toast' + (isWarn ? ' warn' : '');
+      toast.style.display = 'block';
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => { toast.style.display = 'none'; }, 2800);
+    }
+  </script>
+</body>
+</html>
