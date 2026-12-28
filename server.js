@@ -777,17 +777,18 @@ io.on('connection', (socket) => {
       return socket.emit('wheelError', 'Недостатньо коштів на балансі!');
     }
     const row = res.rows[0];
-    io.to('user_' + uid).emit('balanceUpdated', row.balance);
-    io.to('user_' + uid).emit('vipUpdated', buildVipPayload(row.vip_turnover, JSON.parse(row.vip_claimed || '[]')));
+      io.to('user_' + uid).emit('balanceUpdated', row.balance);
+  io.to('user_' + uid).emit('vipUpdated', buildVipPayload(row));
 
-    const zeroAngles =;
-    const targetAngle = zeroAngles[Math.floor(Math.random() * zeroAngles.length)];
-    socket.emit('wheelResult', { targetAngle, win: 0 });
-  });
+  const zeroAngles =;
+  const targetAngle = zeroAngles[Math.floor(Math.random() * zeroAngles.length)];
+  socket.emit('wheelResult', { targetAngle });
+});
 
-  socket.on('changeBalance', async ({ userId, delta }) => {
-    if (!userId || !pool) return;
-    const uid = String(userId);
+socket.on('changeBalance', async ({ userId, delta }) => {
+  if (!userId || !pool) return;
+  const uid = String(userId);
+
     const d = Number(delta);
     const turnoverAdd = d < 0 ? Math.abs(d) : 0;
     const res = await pool.query(
