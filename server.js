@@ -200,9 +200,9 @@ if (process.env.BOT_TOKEN) {
     bot.answerCallbackQuery(query.id);
   });
 }
+
 app.use(express.static(__dirname));
 app.use((req, res) => res.sendFile(path.join(__dirname, 'index.html')));
-
 const rooms = {
   trinka: [
     { id: 't1', name: 'Пітьорік', suit: '❤️', players: 0, maxPlayers: 11, min: 5, max: 50 },
@@ -456,6 +456,7 @@ function broadcastTable(roomId) {
     });
   });
 }
+
 async function removePoorPlayersFromTable(table) {
   if (!pool) return;
   const toKick = [];
@@ -571,6 +572,7 @@ async function startNewHand(table) {
   startTurnTimer(table);
   broadcastTable(table.roomId);
 }
+
 async function finishTableRound(table, winner) {
   clearTableTimer(table);
   clearReadyTimer(table);
@@ -718,6 +720,7 @@ io.on('connection', (socket) => {
       ).catch(console.error);
     }
   });
+
   socket.on('getTransactions', async ({ userId }) => {
     if (!userId || !pool) return;
     const res = await pool.query(
@@ -777,20 +780,17 @@ io.on('connection', (socket) => {
       return socket.emit('wheelError', 'Недостатньо коштів на балансі!');
     }
     const row = res.rows[0];
-      io.to('user_' + uid).emit('balanceUpdated', row.balance);
-  io.to('user_' + uid).emit('vipUpdated', buildVipPayload(row));
+    io.to('user_' + uid).emit('balanceUpdated', row.balance);
+    io.to('user_' + uid).emit('vipUpdated', buildVipPayload(row.vip_turnover, JSON.parse(row.vip_claimed || '[]')));
 
-     const zeroAngles = [ 0, 72, 144, 216, 288 ];
-  const targetAngle = zeroAngles[Math.floor(Math.random() * zeroAngles.length)];
-  socket.emit('wheelResult', { targetAngle }); 
-  const targetAngle = zeroAngles[Math.floor(Math.random() * zeroAngles.length)];
-  socket.emit('wheelResult', { targetAngle });
-});
+    const zeroAngles = [ 0, 72, 144, 216, 288 ];
+    const targetAngle = zeroAngles[Math.floor(Math.random() * zeroAngles.length)];
+    socket.emit('wheelResult', { targetAngle });
+  });
 
-socket.on('changeBalance', async ({ userId, delta }) => {
-  if (!userId || !pool) return;
-  const uid = String(userId);
-
+  socket.on('changeBalance', async ({ userId, delta }) => {
+    if (!userId || !pool) return;
+    const uid = String(userId);
     const d = Number(delta);
     const turnoverAdd = d < 0 ? Math.abs(d) : 0;
     const res = await pool.query(
@@ -861,6 +861,7 @@ socket.on('changeBalance', async ({ userId, delta }) => {
       socket.emit('depositError', 'Помилка завантаження квитанції.');
     }
   });
+
   socket.on('cancelDeposit', async ({ txId }) => {
     if (!txId || !pool) return;
     await pool.query("UPDATE transactions SET status = 'cancelled' WHERE id = $1 AND status = 'pending'", [txId]).catch(console.error);
@@ -1119,3 +1120,4 @@ socket.on('changeBalance', async ({ userId, delta }) => {
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => console.log('TrineOnline running on port ' + PORT));
+
