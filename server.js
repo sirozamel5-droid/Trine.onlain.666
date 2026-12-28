@@ -26,7 +26,6 @@ const VIP_TIERS = [
   { level: 14, name: 'Legend', target: 9500, bonus: 10, rakeback: 8, frame: '#eab308' },
   { level: 15, name: 'Obsidian', target: 10000, bonus: 41, rakeback: 10, frame: '#22c55e' }
 ];
-
 function buildVipPayload(turnover, claimedLevels = []) {
   const safeTurnover = Number(turnover) || 0;
   let currentLevel = 0;
@@ -62,6 +61,7 @@ function buildVipPayload(turnover, claimedLevels = []) {
     tiers: VIP_TIERS
   };
 }
+
 if (pool) {
   pool.query(`
     CREATE TABLE IF NOT EXISTS users (
@@ -111,7 +111,6 @@ if (pool) {
     )
   `).catch(console.error);
 }
-
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, { maxHttpBufferSize: 1e7 });
@@ -134,6 +133,7 @@ if (process.env.BOT_TOKEN) {
       bot.sendMessage(msg.chat.id, '❌ ID ' + targetId + ' не знайдено.');
     }
   });
+
   bot.on('callback_query', async (query) => {
     if (String(query.from.id) !== String(process.env.ADMIN_ID)) return;
     if (!pool) return;
@@ -203,17 +203,32 @@ if (process.env.BOT_TOKEN) {
 
 app.use(express.static(__dirname));
 app.use((req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+// 4 РЕЖИМИ: Сека 41, Тринька 36, Скоростріл 36, Тринька в темну
 const rooms = {
-  trinka: [
-    { id: 't1', name: 'Пітьорік', suit: '❤️', players: 0, maxPlayers: 11, min: 5, max: 50 },
-    { id: 't2', name: 'Двацуня', suit: '♦️', players: 0, maxPlayers: 11, min: 20, max: 200 },
-    { id: 't3', name: 'Школота', suit: '♠️', players: 0, maxPlayers: 11, min: 2, max: 20 },
-    { id: 't4', name: 'Пітьорік 2', suit: '♠️', players: 0, maxPlayers: 11, min: 5, max: 50 },
-    { id: 't5', name: 'Чірік', suit: '♠️', players: 0, maxPlayers: 11, min: 10, max: 100 },
-    { id: 't6', name: 'Мажорка', suit: '♦️', players: 0, maxPlayers: 11, min: 50, max: 500 },
-    { id: 't7', name: 'Леська', suit: '♠️', players: 0, maxPlayers: 11, min: 200, max: 2000 },
-    { id: 't8', name: 'Сало', suit: '♠️', players: 0, maxPlayers: 11, min: 500, max: 5000 },
-    { id: 't9', name: 'Сотня', suit: '♠️', players: 0, maxPlayers: 11, min: 100, max: 1000 }
+  seka41: [
+    { id: 's1', name: 'Пітьорік', suit: '❤️', players: 0, maxPlayers: 11, min: 5, max: 50 },
+    { id: 's2', name: 'Двацуня', suit: '♦️', players: 0, maxPlayers: 11, min: 20, max: 200 },
+    { id: 's3', name: 'Школота', suit: '♠️', players: 0, maxPlayers: 11, min: 2, max: 20 },
+    { id: 's4', name: 'Пітьорік 2', suit: '♠️', players: 0, maxPlayers: 11, min: 5, max: 50 },
+    { id: 's5', name: 'Чірік', suit: '♠️', players: 0, maxPlayers: 11, min: 10, max: 100 },
+    { id: 's6', name: 'Мажорка', suit: '♦️', players: 0, maxPlayers: 11, min: 50, max: 500 },
+    { id: 's7', name: 'Леська', suit: '♠️', players: 0, maxPlayers: 11, min: 200, max: 2000 },
+    { id: 's8', name: 'Сало', suit: '♠️', players: 0, maxPlayers: 11, min: 500, max: 5000 },
+    { id: 's9', name: 'Сотня', suit: '♠️', players: 0, maxPlayers: 11, min: 100, max: 1000 }
+  ],
+  trinka36: [
+    { id: 't1', name: 'Пітьорік', suit: '🔥', players: 0, maxPlayers: 11, min: 5, max: 50 },
+    { id: 't2', name: 'Двацуня', suit: '🔥', players: 0, maxPlayers: 11, min: 20, max: 200 },
+    { id: 't3', name: 'Школота', suit: '🔥', players: 0, maxPlayers: 11, min: 2, max: 20 },
+    { id: 't4', name: 'Чірік', suit: '🔥', players: 0, maxPlayers: 11, min: 10, max: 100 },
+    { id: 't5', name: 'Мажорка', suit: '🔥', players: 0, maxPlayers: 11, min: 50, max: 500 },
+    { id: 't6', name: 'Сотня', suit: '🔥', players: 0, maxPlayers: 11, min: 100, max: 1000 },
+    { id: 't7', name: 'Леська', suit: '🔥', players: 0, maxPlayers: 11, min: 200, max: 2000 },
+    { id: 't8', name: 'Сало', suit: '🔥', players: 0, maxPlayers: 11, min: 500, max: 5000 }
+  ],
+  skorostrel36: [
+    { id: 'sk1', name: 'Скоростріл #1', suit: '⚡', players: 0, maxPlayers: 11, min: 100, max: 100 },
+    { id: 'sk2', name: 'Скоростріл #2', suit: '⚡', players: 0, maxPlayers: 11, min: 100, max: 100 }
   ],
   blind: [
     { id: 'b1', name: 'Пітьорік', suit: '👁️', players: 0, maxPlayers: 11, min: 5, max: 50 },
@@ -247,7 +262,8 @@ function createDeck() {
   return deck;
 }
 
-function calcTrinkaPoints(cards) {
+// Старі правила для "Сека 41"
+function calcSeka41Points(cards) {
   if (!cards || cards.length < 3) return 0;
   const isJoker = (c) => c.rank === '6' && c.suit === '♠';
   const hasJoker = cards.some(isJoker);
@@ -274,6 +290,56 @@ function calcTrinkaPoints(cards) {
   if (hasJoker) maxSuitScore += 11;
   return maxSuitScore;
 }
+
+// Нові правила для "Тринька 36", "Скоростріл 36" і "Тринька в темну"
+function calcNewTrinkaPoints(cards) {
+  if (!cards || cards.length < 3) return 0;
+  const isJoker = (c) => c.rank === '6' && c.suit === '♠';
+  const hasJoker = cards.some(isJoker);
+  const nonJokers = cards.filter(c => !isJoker(c));
+  const ranks = nonJokers.map(c => c.rank);
+
+  // 1. Тріньки (666 = 36, ААА = 33, інші три однакові = сума номіналів)
+  if (ranks.length === 3 && ranks[0] === ranks[1] && ranks[1] === ranks[2]) {
+    if (ranks[0] === '6') return 36;
+    if (ranks[0] === 'A') return 33;
+    return nonJokers[0].val * 3;
+  }
+  if (hasJoker && ranks.length === 2 && ranks[0] === ranks[1]) {
+    if (ranks[0] === '6') return 36;
+    if (ranks[0] === 'A') return 33;
+    return nonJokers[0].val * 3;
+  }
+
+  // 2. Підрахунок по мастях (включно з 3 карти в масть або 2 в масть + 6♠)
+  let maxSuitScore = 0;
+  for (const s of SUITS) {
+    let score = 0;
+    for (const c of nonJokers) {
+      if (c.suit === s) score += c.val;
+    }
+    if (score > maxSuitScore) maxSuitScore = score;
+  }
+  const totalWithJoker = hasJoker ? maxSuitScore + 11 : maxSuitScore;
+
+  // 3. Спеціальні пари: 66 = 24, АА = 22, А + 6♠ = 22
+  let specialPairScore = 0;
+  const sixesCount = cards.filter(c => c.rank === '6').length;
+  if (sixesCount === 2) specialPairScore = Math.max(specialPairScore, 24);
+
+  const acesCount = nonJokers.filter(c => c.rank === 'A').length;
+  if (acesCount === 2 || (acesCount === 1 && hasJoker)) {
+    specialPairScore = Math.max(specialPairScore, 22);
+  }
+
+  return Math.max(totalWithJoker, specialPairScore);
+}
+
+function calcPointsByCategory(cards, category) {
+  if (category === 'seka41') return calcSeka41Points(cards);
+  return calcNewTrinkaPoints(cards); // trinka36, skorostrel36, blind
+}
+
 async function chargePlayer(player, amount) {
   if (amount <= 0) return true;
   if (!pool || !player.userId) return true;
@@ -355,6 +421,7 @@ function getOrCreateTable(category, roomId) {
   }
   return liveTables[roomId];
 }
+
 function clearTableTimer(table) {
   if (table.turnTimer) {
     clearInterval(table.turnTimer);
@@ -369,7 +436,6 @@ function clearReadyTimer(table) {
   }
   table.readyCountdown = 0;
 }
-
 function startReadyCountdown(table) {
   if (table.readyTimer) return;
   table.readyCountdown = 7;
@@ -544,7 +610,7 @@ async function startNewHand(table) {
       p.badge = '';
       p.isBlind = (table.category === 'blind');
       p.cards = [deck.pop(), deck.pop(), deck.pop()];
-      p.points = calcTrinkaPoints(p.cards);
+      p.points = calcPointsByCategory(p.cards, table.category);
 
       if (!firstTurnAssigned) {
         p.status = 'turn';
@@ -567,6 +633,15 @@ async function startNewHand(table) {
     if (single) return finishTableRound(table, single);
     await updateRoomPhaseOnJoin(table);
     return broadcastTable(table.roomId);
+  }
+
+  // РЕЖИМ "СКОРОСТРІЛ 36": миттєве визначення переможця без торгів!
+  if (table.category === 'skorostrel36') {
+    const alive = table.players.filter(p => p.status !== 'fold');
+    const topScore = Math.max(...alive.map(p => p.points));
+    const leaders = alive.filter(p => p.points === topScore);
+    const chosenWinner = leaders[Math.floor(Math.random() * leaders.length)];
+    return finishTableRound(table, chosenWinner);
   }
 
   startTurnTimer(table);
@@ -768,6 +843,7 @@ io.on('connection', (socket) => {
     socket.emit('decksUpdated', { ownedDecks: owned, activeDeck: deckId });
   });
 
+  // КОЛЕСО ФОРТУНИ: зупинка строго по центру 0X (315° або 90° для 8 секторів)
   socket.on('spinWheel', async ({ userId, bet }) => {
     const stake = parseInt(bet, 10);
     if (!userId || !pool || stake <= 0) return;
@@ -783,7 +859,7 @@ io.on('connection', (socket) => {
     io.to('user_' + uid).emit('balanceUpdated', row.balance);
     io.to('user_' + uid).emit('vipUpdated', buildVipPayload(row.vip_turnover, JSON.parse(row.vip_claimed || '[]')));
 
-    const zeroAngles = [ 0, 72, 144, 216, 288 ];
+    const zeroAngles =;
     const targetAngle = zeroAngles[Math.floor(Math.random() * zeroAngles.length)];
     socket.emit('wheelResult', { targetAngle });
   });
@@ -1042,6 +1118,7 @@ io.on('connection', (socket) => {
       if (!canShowdown) return;
       const canAfford = await chargePlayer(activePlayer, unitBet);
       if (!canAfford) {
+
         activePlayer.status = 'fold';
         activePlayer.badge = 'FOLD';
         advanceTurnOrFinish(table);
@@ -1082,7 +1159,7 @@ io.on('connection', (socket) => {
       table.pot += entryCost;
       const deck = createDeck();
       player.cards = [deck.pop(), deck.pop(), deck.pop()];
-      player.points = calcTrinkaPoints(player.cards);
+      player.points = calcPointsByCategory(player.cards, table.category);
       player.status = 'ready';
     }
 
@@ -1120,4 +1197,3 @@ io.on('connection', (socket) => {
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => console.log('TrineOnline running on port ' + PORT));
-
