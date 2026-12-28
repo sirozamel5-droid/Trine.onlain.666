@@ -779,8 +779,10 @@ io.on('connection', (socket) => {
     const row = res.rows[0];
       io.to('user_' + uid).emit('balanceUpdated', row.balance);
   io.to('user_' + uid).emit('vipUpdated', buildVipPayload(row));
-const zeroAngles =;
 
+     const zeroAngles = [ 0, 72, 144, 216, 288 ];
+  const targetAngle = zeroAngles[Math.floor(Math.random() * zeroAngles.length)];
+  socket.emit('wheelResult', { targetAngle }); 
   const targetAngle = zeroAngles[Math.floor(Math.random() * zeroAngles.length)];
   socket.emit('wheelResult', { targetAngle });
 });
