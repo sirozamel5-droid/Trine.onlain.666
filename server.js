@@ -299,7 +299,6 @@ function calcNewTrinkaPoints(cards) {
   const nonJokers = cards.filter(c => !isJoker(c));
   const ranks = nonJokers.map(c => c.rank);
 
-  // 1. Тріньки (666 = 36, ААА = 33, інші три однакові = сума номіналів)
   if (ranks.length === 3 && ranks[0] === ranks[1] && ranks[1] === ranks[2]) {
     if (ranks[0] === '6') return 36;
     if (ranks[0] === 'A') return 33;
@@ -311,7 +310,6 @@ function calcNewTrinkaPoints(cards) {
     return nonJokers[0].val * 3;
   }
 
-  // 2. Підрахунок по мастях (включно з 3 карти в масть або 2 в масть + 6♠)
   let maxSuitScore = 0;
   for (const s of SUITS) {
     let score = 0;
@@ -322,7 +320,6 @@ function calcNewTrinkaPoints(cards) {
   }
   const totalWithJoker = hasJoker ? maxSuitScore + 11 : maxSuitScore;
 
-  // 3. Спеціальні пари: 66 = 24, АА = 22, А + 6♠ = 22
   let specialPairScore = 0;
   const sixesCount = cards.filter(c => c.rank === '6').length;
   if (sixesCount === 2) specialPairScore = Math.max(specialPairScore, 24);
@@ -337,7 +334,7 @@ function calcNewTrinkaPoints(cards) {
 
 function calcPointsByCategory(cards, category) {
   if (category === 'seka41') return calcSeka41Points(cards);
-  return calcNewTrinkaPoints(cards); // trinka36, skorostrel36, blind
+  return calcNewTrinkaPoints(cards);
 }
 
 async function chargePlayer(player, amount) {
@@ -436,6 +433,7 @@ function clearReadyTimer(table) {
   }
   table.readyCountdown = 0;
 }
+
 function startReadyCountdown(table) {
   if (table.readyTimer) return;
   table.readyCountdown = 7;
@@ -635,7 +633,6 @@ async function startNewHand(table) {
     return broadcastTable(table.roomId);
   }
 
-  // РЕЖИМ "СКОРОСТРІЛ 36": миттєве визначення переможця без торгів!
   if (table.category === 'skorostrel36') {
     const alive = table.players.filter(p => p.status !== 'fold');
     const topScore = Math.max(...alive.map(p => p.points));
@@ -843,7 +840,6 @@ io.on('connection', (socket) => {
     socket.emit('decksUpdated', { ownedDecks: owned, activeDeck: deckId });
   });
 
-  // КОЛЕСО ФОРТУНИ: зупинка строго по центру 0X (315° або 90° для 8 секторів)
   socket.on('spinWheel', async ({ userId, bet }) => {
     const stake = parseInt(bet, 10);
     if (!userId || !pool || stake <= 0) return;
@@ -1118,7 +1114,6 @@ io.on('connection', (socket) => {
       if (!canShowdown) return;
       const canAfford = await chargePlayer(activePlayer, unitBet);
       if (!canAfford) {
-
         activePlayer.status = 'fold';
         activePlayer.badge = 'FOLD';
         advanceTurnOrFinish(table);
@@ -1197,3 +1192,9 @@ io.on('connection', (socket) => {
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => console.log('TrineOnline running on port ' + PORT));
+
+
+
+
+
+
