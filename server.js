@@ -369,6 +369,7 @@ function startTurnTimer(table) {
     }
   }, 1000);
 }
+
 function broadcastTable(roomId) {
   const table = liveTables[roomId];
   if (!table) return;
@@ -440,6 +441,67 @@ function updateRoomPhaseOnJoin(table) {
       p.badge = '';
     });
   }
+}
+
+async function startNewHand(table) {
+  const readyPlayers = table.players.filter(p => p.isReady);
+  if (readyPlayers.length < 2) return updateRoomPhaseOnJoin(table);
+
+  const deck = createDeck();
+  table.phase = 'betting';
+  table.currentBlindBet = table.minBet;
+  table.turnsMade = 0;
+  table.pot = 0;
+  table.winner = null;
+
+  let firstTurnAssigned = false;
+  let activeInHand = 0;
+
+  for (let idx = 0; idx < table.players.length; idx++) {
+    const p = table.players[idx];
+    if (p.isReady) {
+      const paid = await chargePlayer(p, table.minBet);
+      if (!paid) {
+        p.bet = 0;
+        p.badge = 'НЕМАЄ КОШТІВ';
+        p.status = 'fold';
+        p.cards = [];
+        p.points = 0;
+        continue;
+      }
+
+      activeInHand += 1;
+      p.bet = table.minBet;
+      table.pot += table.minBet;
+      p.badge = '';
+      p.isBlind = (table.category === 'blind');
+      p.cards = [deck.pop(), deck.pop(), deck.pop()];
+      p.points = calcTrinkaPoints(p.cards);
+
+      if (!firstTurnAssigned) {
+        p.status = 'turn';
+        table.turnIndex = idx;
+        firstTurnAssigned = true;
+      } else {
+        p.status = 'ready';
+      }
+    } else {
+      p.bet = 0;
+      p.badge = 'ОЧІКУЄ';
+      p.status = 'fold';
+      p.cards = [];
+      p.points = 0;
+    }
+  }
+
+  if (activeInHand < 2) {
+    const single = table.players.find(p => p.status !== 'fold');
+    if (single) return finishTableRound(table, single);
+    return updateRoomPhaseOnJoin(table);
+  }
+
+  startTurnTimer(table);
+  broadcastTable(table.roomId);
 }
 
 async function finishTableRound(table, winner) {
