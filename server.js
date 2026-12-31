@@ -237,7 +237,10 @@ function createDeck() {
   return deck.sort(() => Math.random() - 0.5);
 }
 
+/opt/render/project/src/server.js:240
 const GAME_NAMES = {
+^
+  
   seka: 'Сека',
   trinka: 'Тринька',
   skorostrel: 'Скорострєл',
