@@ -9,7 +9,6 @@ const pool = process.env.DATABASE_URL
   ? new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } })
   : null;
 
-// 15 VIP-рівнів: оборот виграшів від 1 000 ₴ до 10 000 ₴; бонус 10 ₴ (1-14 рівні) та 41 ₴ (15 рівень); рейкбек від 1%
 const VIP_TIERS = [
   { level: 0,  name: 'Без рівня',    target: 0,     bonus: 0,  rakeback: 0,    frame: '#22c55e' },
   { level: 1,  name: 'Bronze',       target: 1000,  bonus: 10, rakeback: 1.0,  frame: '#cd7f32' },
@@ -29,8 +28,9 @@ const VIP_TIERS = [
   { level: 15, name: 'Obsidian',     target: 10000, bonus: 41, rakeback: 12.0, frame: '#f5c542' }
 ];
 function getVipStatus(turnover = 0, currentLevelIdx = 0, claimedLevels = []) {
-  const currentTier = VIP_TIERS[currentLevelIdx] || VIP_TIERS[0];
-  const nextTier = VIP_TIERS[currentLevelIdx + 1] || null;
+  const safeIdx = Math.max(0, currentLevelIdx);
+  const currentTier = VIP_TIERS[safeIdx] || VIP_TIERS[0];
+  const nextTier = VIP_TIERS[safeIdx + 1] || null;
 
   if (!nextTier) {
     return {
@@ -65,7 +65,6 @@ function getVipStatus(turnover = 0, currentLevelIdx = 0, claimedLevels = []) {
     tiers: VIP_TIERS.slice(1)
   };
 }
-
 if (pool) {
   pool.query(`
     CREATE TABLE IF NOT EXISTS users (
@@ -117,7 +116,6 @@ if (pool) {
     )
   `).catch(console.error);
 }
-
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, { maxHttpBufferSize: 1e7 });
@@ -131,16 +129,19 @@ if (process.env.BOT_TOKEN) {
     const targetId = match[1];
     const amount = parseInt(match[2], 10);
     if (!pool) return bot.sendMessage(msg.chat.id, '❌ База даних не підключена.');
-    const res = await pool.query('UPDATE users SET balance = balance + $1 WHERE user_id = $2 RETURNING balance', [amount, targetId]);
-    if (res.rowCount > 0) {
-      const bal = res.rows[0].balance;
-      bot.sendMessage(msg.chat.id, '✅ Баланс ID ' + targetId + ' поповнено на +' + amount + ' ₴. Новий: ' + bal + ' ₴');
-      io.to('user_' + targetId).emit('balanceUpdated', bal);
-    } else {
-      bot.sendMessage(msg.chat.id, '❌ ID ' + targetId + ' не знайдено.');
+    try {
+      const res = await pool.query('UPDATE users SET balance = balance + $1 WHERE user_id = $2 RETURNING balance', [amount, targetId]);
+      if (res.rowCount > 0) {
+        const bal = res.rows[0].balance;
+        bot.sendMessage(msg.chat.id, '✅ Баланс ID ' + targetId + ' поповнено на +' + amount + ' ₴. Новий: ' + bal + ' ₴');
+        io.to('user_' + targetId).emit('balanceUpdated', bal);
+      } else {
+        bot.sendMessage(msg.chat.id, '❌ ID ' + targetId + ' не знайдено.');
+      }
+    } catch (err) {
+      console.error(err);
     }
   });
-
   bot.on('callback_query', async (query) => {
     if (String(query.from.id) !== String(process.env.ADMIN_ID)) return;
     if (!pool) return;
@@ -176,67 +177,46 @@ if (process.env.BOT_TOKEN) {
       updateMsg(`❌ Поповнення #${tx.id} на ${tx.amount} ₴ (ID: ${tx.user_id}) ВІДХИЛЕНО.`);
     }
 
-const GAME_NAMES = {
-  seka: 'Сека',
-  trinka: 'Тринька',
-  skorostrel: 'Скорострєл',
-  blind: 'В темну'
-};
-
-const rooms = {
-  seka: [
-    { id: 's1', name: 'Пітьорік', suit: '❤️', players: 0, maxPlayers: 11, min: 5, max: 50 },
-    { id: 's2', name: 'Двацуня', suit: '♦️', players: 0, maxPlayers: 11, min: 20, max: 200 },
-    { id: 's3', name: 'Школота', suit: '♠️', players: 0, maxPlayers: 11, min: 2, max: 20 },
-    { id: 's4', name: 'Пітьорік 2', suit: '♠️', players: 0, maxPlayers: 11, min: 5, max: 50 },
-    { id: 's5', name: 'Чірік', suit: '♠️', players: 0, maxPlayers: 11, min: 10, max: 100 },
-    { id: 's6', name: 'Мажорка', suit: '♦️', players: 0, maxPlayers: 11, min: 50, max: 500 },
-    { id: 's7', name: 'Леська', suit: '♠️', players: 0, maxPlayers: 11, min: 200, max: 2000 },
-    { id: 's8', name: 'Сало', suit: '♠️', players: 0, maxPlayers: 11, min: 500, max: 5000 },
-    { id: 's9', name: 'Сотня', suit: '♠️', players: 0, maxPlayers: 11, min: 100, max: 1000 }
-  ],
-  trinka: [
-    { id: 't1', name: 'Пітьорік', suit: '🃏', players: 0, maxPlayers: 11, min: 5, max: 50 },
-    { id: 't2', name: 'Чірік', suit: '🃏', players: 0, maxPlayers: 11, min: 10, max: 100 },
-    { id: 't3', name: 'Двацуня', suit: '🃏', players: 0, maxPlayers: 11, min: 20, max: 200 },
-    { id: 't4', name: 'Мажорка', suit: '🃏', players: 0, maxPlayers: 11, min: 50, max: 500 },
-    { id: 't5', name: 'Сотня', suit: '🃏', players: 0, maxPlayers: 11, min: 100, max: 1000 },
-    { id: 't6', name: 'Леська', suit: '🃏', players: 0, maxPlayers: 11, min: 200, max: 2000 }
-  ],
-  skorostrel: [
-    { id: 'sk1', name: 'Бліц 20', suit: '⚡', players: 0, maxPlayers: 11, min: 20, max: 20 },
-    { id: 'sk2', name: 'Бліц 50', suit: '⚡', players: 0, maxPlayers: 11, min: 50, max: 50 },
-    { id: 'sk3', name: 'Бліц 100', suit: '⚡', players: 0, maxPlayers: 11, min: 100, max: 100 },
-    { id: 'sk4', name: 'Бліц 200', suit: '⚡', players: 0, maxPlayers: 11, min: 200, max: 200 },
-    { id: 'sk5', name: 'Бліц 500', suit: '⚡', players: 0, maxPlayers: 11, min: 500, max: 500 },
-    { id: 'sk6', name: 'Бліц 1000', suit: '⚡', players: 0, maxPlayers: 11, min: 1000, max: 1000 }
-  ],
-  blind: [
-    { id: 'b1', name: 'Пітьорік', suit: '👁️', players: 0, maxPlayers: 11, min: 5, max: 50 },
-    { id: 'b2', name: 'Чірік', suit: '👁️', players: 0, maxPlayers: 11, min: 10, max: 100 },
-    { id: 'b3', name: 'Мажорка', suit: '👁️', players: 0, maxPlayers: 11, min: 50, max: 500 },
-    { id: 'b4', name: 'Двацуня', suit: '👁️', players: 0, maxPlayers: 11, min: 20, max: 200 },
-    { id: 'b5', name: 'Леська', suit: '👁️', players: 0, maxPlayers: 11, min: 200, max: 2000 },
-    { id: 'b6', name: 'Школота', suit: '👁️', players: 0, maxPlayers: 11, min: 2, max: 20 }
-  ]
-};
-
-const SUITS = ['♣', '♦', '♥', '♠'];
-const RANKS = [
-  { r: '6', v: 6 }, { r: '7', v: 7 }, { r: '8', v: 8 }, { r: '9', v: 9 },
-  { r: '10', v: 10 }, { r: 'J', v: 10 }, { r: 'Q', v: 10 }, { r: 'K', v: 10 }, { r: 'A', v: 11 }
-];
-
-function createDeck() {
-  const deck = [];
-  for (const s of SUITS) {
-    for (const rank of RANKS) {
-      deck.push({ rank: rank.r, suit: s, v: rank.v }); // (ваш рядок 234 без змін)
+    if (action === 'vipApprove') {
+      await pool.query("UPDATE transactions SET status = 'approved' WHERE id = $1", [txId]);
+      const uRes = await pool.query('UPDATE users SET balance = balance + $1 WHERE user_id = $2 RETURNING balance', [tx.amount, tx.user_id]);
+      const newBal = uRes.rows[0]?.balance || 0;
+      io.to('user_' + tx.user_id).emit('balanceUpdated', newBal);
+      bot.sendMessage(tx.user_id, `🏆 Ваш VIP-бонус #${tx.id} на ${tx.amount} ₴ підтверджено! Баланс: ${newBal} ₴`).catch(() => {});
+      updateMsg(`✅ VIP-бонус #${tx.id} на ${tx.amount} ₴ (ID: ${tx.user_id}) ЗАРАХОВАНО.`);
     }
-  }
-  return deck.sort(() => Math.random() - 0.5);
+
+    if (action === 'vipReject') {
+      await pool.query("UPDATE transactions SET status = 'rejected' WHERE id = $1", [txId]);
+      bot.sendMessage(tx.user_id, `❌ Заявку на VIP-бонус #${tx.id} (${tx.amount} ₴) відхилено.`).catch(() => {});
+      updateMsg(`❌ VIP-бонус #${tx.id} на ${tx.amount} ₴ (ID: ${tx.user_id}) ВІДХИЛЕНО.`);
+    }
+
+    if (action === 'wdApprove') {
+      await pool.query("UPDATE transactions SET status = 'approved' WHERE id = $1", [txId]);
+      await pool.query('UPDATE users SET frozen = GREATEST(0, frozen - $1) WHERE user_id = $2', [tx.amount, tx.user_id]);
+      bot.sendMessage(tx.user_id, `💸 Виплату #${tx.id} (${tx.amount} ₴) на карту ${tx.card} виконано!`).catch(() => {});
+      updateMsg(`✅ Виплата #${tx.id} на ${tx.amount} ₴ (карта: ${tx.card}) ВИКОНАНА.`);
+    }
+
+    if (action === 'wdReject') {
+      await pool.query("UPDATE transactions SET status = 'rejected' WHERE id = $1", [txId]);
+      const uRes = await pool.query(
+        'UPDATE users SET frozen = GREATEST(0, frozen - $1), balance = balance + $1 WHERE user_id = $2 RETURNING balance',
+        [tx.amount, tx.user_id]
+      );
+      const newBal = uRes.rows[0]?.balance || 0;
+      io.to('user_' + tx.user_id).emit('balanceUpdated', newBal);
+      bot.sendMessage(tx.user_id, `⚠️ Заявку на вивід #${tx.id} (${tx.amount} ₴) відхилено. Кошти повернуто (${newBal} ₴).`).catch(() => {});
+      updateMsg(`❌ Виплата #${tx.id} на ${tx.amount} ₴ ВІДХИЛЕНА. Кошти повернуто.`);
+    }
+
+    bot.answerCallbackQuery(query.id);
+  });
 }
 
+app.use(express.static(__dirname));
+app.use((req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 const GAME_NAMES = {
   seka: 'Сека',
   trinka: 'Тринька',
@@ -245,7 +225,6 @@ const GAME_NAMES = {
 };
 
 const rooms = {
-
   seka: [
     { id: 's1', name: 'Пітьорік', suit: '❤️', players: 0, maxPlayers: 11, min: 5, max: 50 },
     { id: 's2', name: 'Двацуня', suit: '♦️', players: 0, maxPlayers: 11, min: 20, max: 200 },
@@ -282,7 +261,6 @@ const rooms = {
     { id: 'b6', name: 'Школота', suit: '👁️', players: 0, maxPlayers: 11, min: 2, max: 20 }
   ]
 };
-
 const SUITS = ['♣', '♦', '♥', '♠'];
 const RANKS = [
   { r: '6', v: 6 }, { r: '7', v: 7 }, { r: '8', v: 8 }, { r: '9', v: 9 },
@@ -299,9 +277,6 @@ function createDeck() {
   return deck.sort(() => Math.random() - 0.5);
 }
 
-// Підрахунок очок:
-// - у режимі "trinka" (Тринька): 6-6-6 дає 36 очок (найсильніша комбінація), 7-9 дають свій номінал (7, 8, 9), 6♣ - джокер
-// - у режимах "seka", "skorostrel", "blind": класичний підрахунок (3 тузи = 33, 2 тузи = 22, 3 однакові = 30, 6♣ = джокер)
 function calcTrinkaPoints(cards, category = 'seka') {
   if (!cards || cards.length < 3) return 0;
   const hasJoker = cards.some(c => c.rank === '6' && c.suit === '♣');
@@ -335,7 +310,6 @@ function calcTrinkaPoints(cards, category = 'seka') {
   }
   return maxScore;
 }
-
 const chatHistory = [{ user: 'Система', text: 'Ласкаво просимо до TrineOnline!' }];
 let recentWinners = [];
 let dailyTopWinners = [];
@@ -385,7 +359,6 @@ setTimeout(loadWinnersFromDB, 1500);
 function broadcastOnlineCount() {
   io.emit('onlineCount', io.engine.clientsCount);
 }
-
 function getOrCreateTable(category, roomId) {
   const roomMeta = rooms[category] && rooms[category].find(r => r.id === roomId);
   if (!roomMeta) return null;
@@ -403,6 +376,7 @@ function getOrCreateTable(category, roomId) {
       turnIndex: 0,
       turnTimer: null,
       readyTimer: null,
+      skorostrelTimer: null,
       readyCountdown: 0,
       timeLeft: 10,
       players: [],
@@ -416,6 +390,10 @@ function clearTableTimer(table) {
   if (table.turnTimer) {
     clearInterval(table.turnTimer);
     table.turnTimer = null;
+  }
+  if (table.skorostrelTimer) {
+    clearTimeout(table.skorostrelTimer);
+    table.skorostrelTimer = null;
   }
 }
 
@@ -445,7 +423,6 @@ function startReadyCountdown(table) {
     }
   }, 1000);
 }
-
 function startTurnTimer(table) {
   clearTableTimer(table);
   table.timeLeft = 10;
@@ -513,7 +490,6 @@ function broadcastTable(roomId) {
     });
   });
 }
-
 function updateRoomPhaseOnJoin(table) {
   clearTableTimer(table);
   clearReadyTimer(table);
@@ -612,11 +588,10 @@ async function startNewHand(table) {
     return updateRoomPhaseOnJoin(table);
   }
 
-  // РЕЖИМ "СКОРОСТРЄЛ": миттєве відкриття карт без кіл торгів (5 сек показ + визначення переможця або Свара)
   if (table.category === 'skorostrel') {
     table.timeLeft = 5;
     broadcastTable(table.roomId);
-    setTimeout(() => {
+    table.skorostrelTimer = setTimeout(() => {
       if (!liveTables[table.roomId] || table.phase !== 'betting') return;
       const active = table.players.filter(p => p.status !== 'fold');
       if (active.length <= 1) {
@@ -782,7 +757,48 @@ io.on('connection', (socket) => {
       activeDeck: row.active_deck || 1
     });
   });
+io.on('connection', (socket) => {
+  broadcastOnlineCount();
+  socket.emit('initData', {
+    rooms,
+    chatHistory,
+    online: io.engine.clientsCount,
+    recentWinners,
+    dailyTopWinners
+  });
 
+  socket.on('authUser', async ({ userId, userName }) => {
+    if (!userId) return;
+    const uid = String(userId);
+    socket.data.userId = uid;
+    socket.data.userName = userName || 'Гравець';
+    socket.join('user_' + uid);
+
+    if (!pool) {
+      socket.emit('balanceUpdated', 0);
+      socket.emit('vipUpdated', getVipStatus(0, 0, new Array()));
+      return;
+    }
+
+    const res = await pool.query(
+      `INSERT INTO users (user_id, name, balance, frozen, avatar, has_premium_avatar, owned_decks, active_deck, turnover, vip_level, claimed_vip_levels)
+       VALUES ($1, $2, 0, 0, 'preset_0', FALSE, '[1]', 1, 0, 0, '[]')
+       ON CONFLICT (user_id) DO UPDATE SET name = $2
+       RETURNING balance, avatar, has_premium_avatar, owned_decks, active_deck, turnover, vip_level, claimed_vip_levels`,
+      Array.of(uid, userName || 'Гравець')
+    );
+
+    const row = res.rows.at(0);
+    const claimed = JSON.parse(row.claimed_vip_levels || '[]');
+    socket.emit('balanceUpdated', row.balance);
+    socket.emit('vipUpdated', getVipStatus(row.turnover || 0, row.vip_level || 0, claimed));
+    socket.emit('profileLoaded', {
+      avatar: row.avatar || 'preset_0',
+      hasPremiumAvatar: Boolean(row.has_premium_avatar),
+      ownedDecks: JSON.parse(row.owned_decks || '[1]'),
+      activeDeck: row.active_deck || 1
+    });
+  });
   socket.on('claimVipBonus', async ({ userId, level }) => {
     const uid = String(userId || socket.data.userId || '');
     const lvl = parseInt(level, 10);
@@ -791,11 +807,11 @@ io.on('connection', (socket) => {
 
     const res = await pool.query(
       'SELECT name, turnover, vip_level, claimed_vip_levels FROM users WHERE user_id = $1',
-      [uid]
+      Array.of(uid)
     );
     if (!res.rowCount) return;
 
-    const { name, turnover, vip_level, claimed_vip_levels } = res.rows[0];
+    const { name, turnover, vip_level, claimed_vip_levels } = res.rows.at(0);
     const claimed = JSON.parse(claimed_vip_levels || '[]');
 
     if (vip_level < lvl || claimed.includes(lvl)) return;
@@ -803,14 +819,14 @@ io.on('connection', (socket) => {
     claimed.push(lvl);
     await pool.query(
       'UPDATE users SET claimed_vip_levels = $1 WHERE user_id = $2',
-      [JSON.stringify(claimed), uid]
+      Array.of(JSON.stringify(claimed), uid)
     );
 
     const txRes = await pool.query(
       "INSERT INTO transactions (user_id, type, amount, status) VALUES ($1, $2, $3, 'pending') RETURNING id",
-      [uid, `VIP Бонус (${tier.name})`, tier.bonus]
+      Array.of(uid, `VIP Бонус (${tier.name})`, tier.bonus)
     );
-    const txId = txRes.rows[0].id;
+    const txId = txRes.rows.at(0).id;
 
     if (bot && process.env.ADMIN_ID) {
       bot.sendMessage(
@@ -819,10 +835,10 @@ io.on('connection', (socket) => {
         {
           parse_mode: 'Markdown',
           reply_markup: {
-            inline_keyboard: [[
+            inline_keyboard: Array.of(Array.of(
               { text: `✅ Нарахувати ${tier.bonus} ₴`, callback_data: `vipApprove_${txId}` },
               { text: '❌ Відхилити', callback_data: `vipReject_${txId}` }
-            ]]
+            ))
           }
         }
       ).catch(console.error);
@@ -832,35 +848,33 @@ io.on('connection', (socket) => {
     socket.emit('vipUpdated', getVipStatus(turnover, vip_level, claimed));
   });
 
-  // === КОЛЕСО ФОРТУНИ (ЗАВЖДИ ЗУПИНЯЄТЬСЯ РІВНО ПО ЦЕНТРУ СЕКТОРА 0X: 315° АБО 90°) ===
   socket.on('spinWheel', async ({ userId, bet }) => {
     const uid = String(userId || socket.data.userId || '');
     const amount = Number(bet) || 0;
     if (!uid || amount <= 0) return socket.emit('wheelError', 'Некоректна ставка!');
 
     if (pool) {
-      const uRes = await pool.query('SELECT balance FROM users WHERE user_id = $1', [uid]).catch(() => null);
-      if (!uRes || !uRes.rowCount || uRes.rows[0].balance < amount) {
+      const uRes = await pool.query('SELECT balance FROM users WHERE user_id = $1', Array.of(uid)).catch(() => null);
+      if (!uRes || !uRes.rowCount || uRes.rows.at(0).balance < amount) {
         return socket.emit('wheelError', 'Недостатньо монет на балансі!');
       }
       const upd = await pool.query(
         'UPDATE users SET balance = balance - $1 WHERE user_id = $2 RETURNING balance',
-        [amount, uid]
+        Array.of(amount, uid)
       ).catch(() => null);
       if (upd && upd.rowCount) {
-        io.to('user_' + uid).emit('balanceUpdated', upd.rows[0].balance);
+        io.to('user_' + uid).emit('balanceUpdated', upd.rows.at(0).balance);
       }
     }
 
-    const zeroAngles =;
-    const targetAngle = zeroAngles[Math.floor(Math.random() * zeroAngles.length)];
+    const zeroAngles = Array.of(315, 90);
+    const targetAngle = zeroAngles.at(Math.floor(Math.random() * zeroAngles.length));
     socket.emit('wheelResult', { targetAngle, multiplier: 0, prize: 0 });
   });
-
   socket.on('updateAvatar', async ({ userId, avatar }) => {
     const uid = String(userId || socket.data.userId || '');
     if (!uid || !pool || !avatar) return;
-    await pool.query('UPDATE users SET avatar = $1 WHERE user_id = $2', [avatar, uid]).catch(console.error);
+    await pool.query('UPDATE users SET avatar = $1 WHERE user_id = $2', Array.of(avatar, uid)).catch(console.error);
   });
 
   socket.on('buyPremiumAvatar', async ({ userId }) => {
@@ -868,10 +882,10 @@ io.on('connection', (socket) => {
     if (!uid || !pool) return;
     const res = await pool.query(
       'UPDATE users SET balance = balance - 100, has_premium_avatar = TRUE WHERE user_id = $1 AND balance >= 100 RETURNING balance',
-      [uid]
+      Array.of(uid)
     ).catch(() => null);
     if (res && res.rowCount) {
-      socket.emit('balanceUpdated', res.rows[0].balance);
+      socket.emit('balanceUpdated', res.rows.at(0).balance);
       socket.emit('premiumAvatarUnlocked');
     }
   });
@@ -882,11 +896,11 @@ io.on('connection', (socket) => {
     const cost = Number(price) || 0;
     if (!uid || !pool) return;
 
-    const res = await pool.query('SELECT balance, owned_decks FROM users WHERE user_id = $1', [uid]).catch(() => null);
+    const res = await pool.query('SELECT balance, owned_decks FROM users WHERE user_id = $1', Array.of(uid)).catch(() => null);
     if (!res || !res.rowCount) return;
 
-    let owned = JSON.parse(res.rows[0].owned_decks || '[1]');
-    let bal = res.rows[0].balance;
+    let owned = JSON.parse(res.rows.at(0).owned_decks || '[1]');
+    let bal = res.rows.at(0).balance;
 
     if (!owned.includes(id)) {
       if (bal < cost) return;
@@ -894,11 +908,11 @@ io.on('connection', (socket) => {
       owned.push(id);
       await pool.query(
         'UPDATE users SET balance = $1, owned_decks = $2, active_deck = $3 WHERE user_id = $4',
-        [bal, JSON.stringify(owned), id, uid]
+        Array.of(bal, JSON.stringify(owned), id, uid)
       );
       socket.emit('balanceUpdated', bal);
     } else {
-      await pool.query('UPDATE users SET active_deck = $1 WHERE user_id = $2', [id, uid]);
+      await pool.query('UPDATE users SET active_deck = $1 WHERE user_id = $2', Array.of(id, uid));
     }
     socket.emit('decksUpdated', { ownedDecks: owned, activeDeck: id });
   });
@@ -906,8 +920,8 @@ io.on('connection', (socket) => {
   socket.on('getTransactions', async ({ userId }) => {
     const uid = String(userId || socket.data.userId || '');
     if (!uid || !pool) return;
-    const res = await pool.query('SELECT * FROM transactions WHERE user_id = $1 ORDER BY id DESC LIMIT 30', [uid]).catch(() => null);
-    socket.emit('transactionsLoaded', res ? res.rows : []);
+    const res = await pool.query('SELECT * FROM transactions WHERE user_id = $1 ORDER BY id DESC LIMIT 30', Array.of(uid)).catch(() => null);
+    socket.emit('transactionsLoaded', res ? res.rows : new Array());
   });
 
   socket.on('chatMessage', ({ user, text }) => {
@@ -917,7 +931,6 @@ io.on('connection', (socket) => {
     if (chatHistory.length > 40) chatHistory.shift();
     io.emit('newChatMessage', msg);
   });
-
   socket.on('requestDeposit', async ({ userId, userName, amount }) => {
     const uid = String(userId || socket.data.userId || '');
     const sum = Number(amount) || 0;
@@ -925,9 +938,9 @@ io.on('connection', (socket) => {
 
     const txRes = await pool.query(
       "INSERT INTO transactions (user_id, type, amount, status) VALUES ($1, 'deposit', $2, 'pending') RETURNING id",
-      [uid, sum]
+      Array.of(uid, sum)
     );
-    const txId = txRes.rows[0].id;
+    const txId = txRes.rows.at(0).id;
     const card = process.env.DEPOSIT_CARD || '5375 4112 0000 0000';
     socket.emit('depositCreated', { txId, amount: sum, card });
   });
@@ -938,15 +951,15 @@ io.on('connection', (socket) => {
 
     const caption = `💳 *Нове поповнення #${txId}*\nГравець: ${userName || 'Гравець'} (\`${uid}\`)\nСума: *${amount} ₴*\nФайл: ${fileName || 'квитанція'}`;
     const markup = {
-      inline_keyboard: [[
+      inline_keyboard: Array.of(Array.of(
         { text: `✅ Зарахувати ${amount} ₴`, callback_data: `depApprove_${txId}` },
         { text: '❌ Відхилити', callback_data: `depReject_${txId}` }
-      ]]
+      ))
     };
 
     try {
       if (receiptBase64 && receiptBase64.includes(',')) {
-        const base64Data = receiptBase64.split(',')[1];
+        const base64Data = receiptBase64.split(',').at(1);
         const buffer = Buffer.from(base64Data, 'base64');
         await bot.sendPhoto(process.env.ADMIN_ID, buffer, { caption, parse_mode: 'Markdown', reply_markup: markup });
       } else {
@@ -959,7 +972,7 @@ io.on('connection', (socket) => {
 
   socket.on('cancelDeposit', async ({ txId }) => {
     if (!pool || !txId) return;
-    await pool.query("UPDATE transactions SET status = 'rejected' WHERE id = $1 AND status = 'pending'", [txId]).catch(() => {});
+    await pool.query("UPDATE transactions SET status = 'rejected' WHERE id = $1 AND status = 'pending'", Array.of(txId)).catch(() => {});
   });
 
   socket.on('requestWithdraw', async ({ userId, userName, amount, card }) => {
@@ -969,17 +982,17 @@ io.on('connection', (socket) => {
 
     const upd = await pool.query(
       'UPDATE users SET balance = balance - $1, frozen = COALESCE(frozen, 0) + $1 WHERE user_id = $2 AND balance >= $1 RETURNING balance',
-      [sum, uid]
+      Array.of(sum, uid)
     ).catch(() => null);
     if (!upd || !upd.rowCount) return;
 
-    io.to('user_' + uid).emit('balanceUpdated', upd.rows[0].balance);
+    io.to('user_' + uid).emit('balanceUpdated', upd.rows.at(0).balance);
 
     const txRes = await pool.query(
       "INSERT INTO transactions (user_id, type, amount, card, status) VALUES ($1, 'withdraw', $2, $3, 'pending') RETURNING id",
-      [uid, sum, card]
+      Array.of(uid, sum, card)
     );
-    const txId = txRes.rows[0].id;
+    const txId = txRes.rows.at(0).id;
     socket.emit('withdrawCreated', { txId, amount: sum });
 
     if (bot && process.env.ADMIN_ID) {
@@ -989,17 +1002,15 @@ io.on('connection', (socket) => {
         {
           parse_mode: 'Markdown',
           reply_markup: {
-            inline_keyboard: [[
+            inline_keyboard: Array.of(Array.of(
               { text: `✅ Виплачено ${sum} ₴`, callback_data: `wdApprove_${txId}` },
               { text: '❌ Відхилити', callback_data: `wdReject_${txId}` }
-            ]]
+            ))
           }
         }
       ).catch(console.error);
     }
   });
-
-  // === ІГРОВІ ПОДІЇ ЗА СТОЛОМ ===
   socket.on('joinRoom', ({ category, roomId, userName, avatar }) => {
     const roomMeta = rooms[category] && rooms[category].find(r => r.id === roomId);
     const table = getOrCreateTable(category, roomId);
@@ -1020,49 +1031,48 @@ io.on('connection', (socket) => {
         isBlind: category === 'blind',
         badge: '',
         avatar: avatar || 'preset_0',
-        cards: [],
+        cards: new Array(),
         points: 0
       });
     }
 
     roomMeta.players = table.players.length;
     io.emit('updateRooms', rooms);
+    updateRoomPhaseOnJoin(table);
+    broadcastTable(roomId);
+  });
 
-    if (table.phase === 'waiting' || table.phase === 'ready_check') {
-      updateRoomPhaseOnJoin(table);
+  socket.on('toggleReady', () => {
+    const roomId = socket.data.roomId;
+    const table = liveTables[roomId];
+    if (!table || (table.phase !== 'waiting' && table.phase !== 'ready_check')) return;
+
+    const player = table.players.find(p => p.id === socket.id);
+    if (!player) return;
+
+    player.isReady = !player.isReady;
+    player.status = player.isReady ? 'ready' : 'not-ready';
+
+    const readyCount = table.players.filter(p => p.isReady).length;
+    if (readyCount >= 2) {
+      startReadyCountdown(table);
+    } else {
+      clearReadyTimer(table);
     }
     broadcastTable(roomId);
   });
 
-  socket.on('playerReady', () => {
-    const table = liveTables[socket.data.roomId];
-    if (!table || table.phase !== 'ready_check') return;
-
-    const player = table.players.find(p => p.id === socket.id);
-    if (player && !player.isReady) {
-      player.isReady = true;
-      player.status = 'ready';
-    }
-
-    const readyCount = table.players.filter(p => p.isReady).length;
-    if (readyCount >= 2 && !table.readyTimer) {
-      startReadyCountdown(table);
-    } else {
-      broadcastTable(socket.data.roomId);
-    }
-  });
-
-  socket.on('lookAtCards', () => {
+  socket.on('lookCards', () => {
     const roomId = socket.data.roomId;
     const table = liveTables[roomId];
     if (!table || table.phase !== 'betting') return;
 
     const player = table.players.find(p => p.id === socket.id);
-    if (!player || !player.isBlind) return;
-
-    player.isBlind = false;
-    player.badge = 'ДИВИТЬСЯ';
-    broadcastTable(roomId);
+    if (player && player.isBlind) {
+      player.isBlind = false;
+      player.badge = 'ДИВИТЬСЯ';
+      broadcastTable(roomId);
+    }
   });
 
   socket.on('playerAction', async ({ action }) => {
@@ -1070,55 +1080,54 @@ io.on('connection', (socket) => {
     const table = liveTables[roomId];
     if (!table || table.phase !== 'betting') return;
 
-    const activePlayer = table.players[table.turnIndex];
-    if (!activePlayer || activePlayer.id !== socket.id) {
-      return socket.emit('notYourTurn');
-    }
-
-    const unitBet = activePlayer.isBlind ? table.currentBlindBet : table.currentBlindBet * 2;
+    const activePlayer = table.players.at(table.turnIndex);
+    if (!activePlayer || activePlayer.id !== socket.id) return;
 
     if (action === 'fold') {
+      clearTableTimer(table);
       activePlayer.status = 'fold';
       activePlayer.badge = 'ПАС';
+      advanceTurnOrFinish(table);
+    } else if (action === 'call') {
+      const callCost = activePlayer.isBlind ? table.currentBlindBet : table.currentBlindBet * 2;
+      const paid = await deductPlayerBalance(activePlayer, callCost);
+      if (!paid) return socket.emit('insufficientBalance', 'Недостатньо монет для підтримки ставки!');
+
+      clearTableTimer(table);
+      activePlayer.bet += callCost;
+      table.pot += callCost;
       table.turnsMade += 1;
+      activePlayer.badge = 'ПІДТРИМАВ ' + callCost;
       advanceTurnOrFinish(table);
     } else if (action === 'showdown') {
       const activePlayersCount = table.players.filter(p => p.status !== 'fold').length;
-      if (table.turnsMade < activePlayersCount || activePlayersCount < 2) {
-        return socket.emit('insufficientBalance', 'Вскрити суперника можна після першого кола ставок!');
-      }
-      const paid = await deductPlayerBalance(activePlayer, unitBet);
+      if (table.turnsMade < activePlayersCount || activePlayersCount < 2) return;
+
+      const showCost = activePlayer.isBlind ? table.currentBlindBet : table.currentBlindBet * 2;
+      const paid = await deductPlayerBalance(activePlayer, showCost);
       if (!paid) return socket.emit('insufficientBalance', 'Недостатньо монет для вскриття!');
 
-      activePlayer.bet += unitBet;
-      table.pot += unitBet;
-      activePlayer.badge = 'ВСКРИВ +' + unitBet;
+      clearTableTimer(table);
+      activePlayer.bet += showCost;
+      table.pot += showCost;
 
       const active = table.players.filter(p => p.status !== 'fold');
       const topScore = Math.max(...active.map(p => p.points));
       const leaders = active.filter(p => p.points === topScore);
 
       if (leaders.length > 1) {
-        clearTableTimer(table);
         table.phase = 'svara';
         table.svaraEntry = Math.round(table.pot / 2);
       } else {
-        await finishTableRound(table, leaders[0]);
+        await finishTableRound(table, leaders.at(0));
       }
-    } else if (action === 'call') {
-      const paid = await deductPlayerBalance(activePlayer, unitBet);
-      if (!paid) return socket.emit('insufficientBalance', 'Недостатньо монет для ставки!');
-
-      activePlayer.bet += unitBet;
-      table.pot += unitBet;
-      table.turnsMade += 1;
-      activePlayer.badge = (activePlayer.isBlind ? 'ТЕМНА +' : 'CALL +') + unitBet;
-      advanceTurnOrFinish(table);
     } else if (action === 'raise') {
-      const raiseAdd = unitBet * 2;
+      const baseCost = activePlayer.isBlind ? table.currentBlindBet : table.currentBlindBet * 2;
+      const raiseAdd = Math.min(table.maxBet, baseCost * 2);
       const paid = await deductPlayerBalance(activePlayer, raiseAdd);
       if (!paid) return socket.emit('insufficientBalance', 'Недостатньо монет для підвищення!');
 
+      clearTableTimer(table);
       activePlayer.bet += raiseAdd;
       table.pot += raiseAdd;
       table.turnsMade += 1;
@@ -1143,7 +1152,7 @@ io.on('connection', (socket) => {
         table.phase = 'svara';
         table.svaraEntry = Math.round(table.pot / 2);
       } else {
-        await finishTableRound(table, leaders[0]);
+        await finishTableRound(table, leaders.at(0));
       }
     }
 
@@ -1163,14 +1172,14 @@ io.on('connection', (socket) => {
 
       table.pot += entryCost;
       const deck = createDeck();
-      player.cards = [deck.pop(), deck.pop(), deck.pop()];
+      player.cards = Array.of(deck.pop(), deck.pop(), deck.pop());
       player.points = calcTrinkaPoints(player.cards, table.category);
       player.status = 'ready';
     }
 
     const active = table.players.filter(p => p.status !== 'fold');
     const sorted = active.sort((a, b) => b.points - a.points);
-    await finishTableRound(table, sorted[0]);
+    await finishTableRound(table, sorted.at(0));
     broadcastTable(roomId);
   });
 
@@ -1210,7 +1219,5 @@ io.on('connection', (socket) => {
   });
 });
 
-// === ЗАПУСК СЕРВЕРА ===
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => console.log('TrineOnline running on port ' + PORT));
-
