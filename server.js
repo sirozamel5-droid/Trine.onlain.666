@@ -238,12 +238,15 @@ function createDeck() {
 }
 
 /opt/render/project/src/server.js:240
+}
+
 const GAME_NAMES = {
-^
-  
   seka: 'Сека',
   trinka: 'Тринька',
-  skorostrel: 'Скорострєл',
+  skorostrel: 'Скорострєл'
+};
+
+
   blind: 'В темну'
 };
 
