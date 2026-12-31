@@ -231,26 +231,21 @@ function createDeck() {
   const deck = [];
   for (const s of SUITS) {
     for (const rank of RANKS) {
-      deck.push({ rank: rank.r, suit: s, val: rank.v });
+      deck.push({ rank: rank.r, suit: s, v: rank.v }); // (ваш рядок 234 без змін)
     }
   }
   return deck.sort(() => Math.random() - 0.5);
 }
 
-/opt/render/project/src/server.js:240
-}
-
 const GAME_NAMES = {
   seka: 'Сека',
   trinka: 'Тринька',
-  skorostrel: 'Скорострєл'
-};
-
-
+  skorostrel: 'Скорострєл',
   blind: 'В темну'
 };
 
 const rooms = {
+
   seka: [
     { id: 's1', name: 'Пітьорік', suit: '❤️', players: 0, maxPlayers: 11, min: 5, max: 50 },
     { id: 's2', name: 'Двацуня', suit: '♦️', players: 0, maxPlayers: 11, min: 20, max: 200 },
